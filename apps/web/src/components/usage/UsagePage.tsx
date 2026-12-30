@@ -96,6 +96,9 @@ import { UsagePriceOverrides } from "./UsagePriceOverrides";
 import { UsageProviderChart } from "./UsageProviderChart";
 import { SpeedPremium, UsageModelDialog } from "./UsageModelDialog";
 import { UsageShareBar } from "./UsageShareBar";
+// [Optimus] O2
+import { OptimusUsageAccountPicker } from "../../atlas/usageAccounts/OptimusUsageAccountPicker";
+import { useUsageAccount } from "../../atlas/usageAccounts/useUsageAccount";
 import {
   breakdownHourLabel,
   costTypeSegments,
@@ -231,7 +234,9 @@ export function UsagePage() {
     shown,
     isPartial,
     refresh,
-  } = useUsage(window, selectedEnvironmentIds, hiddenProviders);
+    picker,
+    // [Optimus] O2
+  } = useUsageAccount(useUsage(window, selectedEnvironmentIds, hiddenProviders), hiddenProviders);
   const merged = shown?.merged ?? answeredUsage;
   const shownWindow = shown?.window ?? window;
   const shownHourly = shownWindow.resolution === "hour";
@@ -548,6 +553,8 @@ export function UsagePage() {
 
         <ScrollArea className="min-h-0 flex-1" observeContent>
           <WorkspacePageContainer width="wide">
+            {/* [Optimus] O2 */}
+            {showingLimits ? null : <OptimusUsageAccountPicker {...picker} />}
             {accessPrompts.length > 0 ? (
               <UsageAccessQuestion prompts={accessPrompts} />
             ) : selectedEnvironments.length === 0 ? (
