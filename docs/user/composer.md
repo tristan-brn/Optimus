@@ -60,6 +60,7 @@ Mobile keeps local copies of draft attachments so you can preview them and queue
 - **New thread model**: New threads use the project's default model, or the environment's if the project has none or its provider is turned off. Set either in **Settings → Threads** on web or desktop. With no default set, web and desktop reuse the current thread's model or your last pick, and mobile reuses the last model you picked for a new thread. If there is nothing to reuse, T3 Code chooses a model automatically.
 - **Remembered options**: T3 Code remembers the options you last used with a model. Leaving reasoning level or service tier unset uses the provider's default.
 - **Custom models**: Add unlisted models under **Models** on a provider's page in **Settings → Providers** (not supported for Antigravity, which uses its account catalog).
+- **Intelligence and price**: In the model picker and in **Settings → Providers**, models go from the most to the least intelligent. The first bar is the score out of 100 on Artificial Analysis's Intelligence Index, at the model's best effort. The gray bar is the API price for output, next to the most expensive model's. Point at the bars for details. A dash means the model has no score on the current version of the test. Scores refresh every day, and as soon as a new model appears. <!-- [Atlas] A38 -->
 - **Rename a built-in model across all clients**: Add an entry in the server's `userdata/settings.json`:
 
 ```json

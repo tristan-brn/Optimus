@@ -1,4 +1,5 @@
 import {
+  ATLAS_EFFORT_KEYBINDING_COMMANDS, // [Atlas] A28
   KeybindingRule,
   KeybindingsConfigError,
   KeybindingShortcut,
@@ -6,6 +7,7 @@ import {
   MAX_KEYBINDINGS_COUNT,
   ResolvedKeybindingRule,
   ResolvedKeybindingsConfig,
+  THREAD_JUMP_KEYBINDING_COMMANDS, // [Atlas] A28
 } from "@t3tools/contracts/keybindings";
 import {
   type ServerRemoveKeybindingInput,
@@ -162,6 +164,15 @@ const LATE_DEFAULT_KEYBINDINGS: ReadonlyArray<{
     add: defaultKeybinding("usage.period.quarter", "mod+alt+4"),
     replaceWith: defaultKeybinding("usage.period.quarter", "mod+shift+4"),
   },
+  // [Atlas] A28 : les réglages enregistrés par T3 gardent mod+1 à 5 pour les sauts de session, ce qui bloque l'effort
+  ...ATLAS_EFFORT_KEYBINDING_COMMANDS.map((command, index) => {
+    const replaceWith = defaultKeybinding(command, `mod+${index + 1}`);
+    return {
+      id: `${command}:mod+${index + 1}`,
+      match: { ...replaceWith, command: THREAD_JUMP_KEYBINDING_COMMANDS[index]! },
+      replaceWith,
+    };
+  }),
 ];
 
 function keybindingShortcutContext(rule: KeybindingRule): string | null {

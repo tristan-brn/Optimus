@@ -670,6 +670,8 @@ type MessagesTimelineRowContent =
       id: string;
       createdAt: string;
       images: ReadonlyArray<ViewedImage>;
+      /** [Atlas] A29 : sous un tour replié, une seule ligne de petites images qui défile. */
+      strip?: true;
     }
   | {
       kind: "turn-fold";
@@ -807,11 +809,20 @@ function viewedImagesRows(
   groupId: string,
   createdAt: string,
   groupedEntries: ReadonlyArray<WorkLogEntry>,
+  strip = false, // [Atlas] A29
 ): Array<Extract<MessagesTimelineRow, { kind: "viewed-images" }>> {
   const images = workEntriesViewedImages(groupedEntries);
   return images.length === 0
     ? []
-    : [{ kind: "viewed-images", id: `${groupId}:viewed-images`, createdAt, images }];
+    : [
+        {
+          kind: "viewed-images",
+          id: `${groupId}:viewed-images`,
+          createdAt,
+          images,
+          ...(strip ? { strip: true as const } : {}),
+        },
+      ];
 }
 
 export function resolveAssistantMessageCopyState({
@@ -2499,6 +2510,20 @@ export function deriveMessagesTimelineRows(
         agents: agentsByRun.get(turnFold.runId),
         expanded,
       });
+      // [Atlas] A29 : tour replié → toutes les images lues pendant le tour, en un bandeau sous « Worked for »
+      if (!(input.expandedRunIds?.has(turnFold.runId) ?? false)) {
+        nextRows.push(
+          ...viewedImagesRows(
+            `turn-fold:${turnFold.runId}`,
+            turnFold.createdAt,
+            [...turnFold.entryIds].flatMap((entryId) => {
+              const entry = timelineEntryById.get(entryId);
+              return entry?.kind === "work" ? [entry.entry] : [];
+            }),
+            true,
+          ),
+        );
+      }
     }
 
     // A stopped compaction's own divider already says it stopped.
@@ -3486,6 +3511,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
       const bv = b as typeof a;
       return (
         a.createdAt === bv.createdAt &&
+        a.strip === bv.strip && // [Atlas] A29
         a.images.length === bv.images.length &&
         a.images.every(
           (image, index) =>

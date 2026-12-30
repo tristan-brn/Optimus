@@ -1,6 +1,7 @@
 import type { ContextMenuItem, ContextMenuSource } from "@t3tools/contracts/ipc";
 import { type M, mSource, msg } from "gt-react";
 
+import { menuLetters } from "./atlas/menuLetters"; // [Atlas] A26
 import { watchBack } from "./components/ui/open-popups";
 import { trackSafePolygon, type SafePolygonSide } from "./lib/safePolygon";
 import { windowControlsOverlayHeight } from "./lib/windowControlsOverlay";
@@ -406,8 +407,15 @@ export function showContextMenuFallback<T extends string>(
           // Tab closes the menu and continues from the element that opened it.
           cleanup(null);
           return;
-        default:
-          return;
+        default: {
+          // [Atlas] A26 : la lettre d'une entrée la choisit
+          const lettered = buttons.find(
+            (button) => button.dataset.letter === event.key.toUpperCase(),
+          );
+          if (!lettered) return;
+          canDismissFromPointer = true;
+          lettered.click();
+        }
       }
       stopSafePolygonFromLevel(0);
       event.preventDefault();
@@ -496,7 +504,11 @@ export function showContextMenuFallback<T extends string>(
       inner.style.cssText =
         "max-height:calc(100vh - 0.5rem - var(--native-titlebar-height, 0px));min-width:0;max-width:24rem;overflow-x:hidden;overflow-y:auto;padding:0.25rem;";
 
-      for (const item of entries) {
+      // [Atlas] A26 : une lettre par entrée qu'on peut choisir
+      const letters = menuLetters(
+        entries.map((entry) => (entry.header || entry.disabled ? "" : entry.label)),
+      );
+      for (const [index, item] of entries.entries()) {
         if (item.separatorBefore === true && inner.children.length > 0) {
           const separator = document.createElement("div");
           separator.className = "mx-2 my-1 h-px bg-border";
@@ -542,6 +554,14 @@ export function showContextMenuFallback<T extends string>(
           button.style.color = "var(--contrast-muted-foreground)";
           button.style.opacity = "0.64";
           button.style.pointerEvents = "none";
+        }
+
+        const letter = letters[index];
+        if (letter) {
+          button.dataset.letter = letter;
+          button.setAttribute("aria-keyshortcuts", letter);
+          button.className +=
+            " after:ps-4 after:text-xs after:opacity-60 after:content-[attr(data-letter)_/_'']";
         }
 
         if (typeof item.checked === "boolean") {

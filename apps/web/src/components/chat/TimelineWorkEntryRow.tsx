@@ -380,6 +380,41 @@ export function ViewedImagesTimelineRow({
 }) {
   const { threadRef, workspaceRoot, onImageExpand } = use(TimelineRowCtx);
   if (!threadRef) return null;
+  // [Atlas] A29 : sous un tour replié, une ligne de vignettes de même hauteur qui défile ; un clic
+  // agrandit, et la galerie passe d'une image à l'autre comme ailleurs.
+  if (row.strip) {
+    return (
+      <div
+        className="flex min-w-0 max-w-full gap-1.5 overflow-x-auto px-0.5 pb-1 scrollbar-thumb-foreground/18 scrollbar-track-transparent [scrollbar-width:thin] [&::-webkit-scrollbar]:h-2.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:border-3 [&::-webkit-scrollbar-thumb]:border-transparent [&::-webkit-scrollbar-thumb]:bg-foreground/18 [&::-webkit-scrollbar-thumb]:bg-clip-content [&::-webkit-scrollbar-thumb:hover]:bg-foreground/28 [&::-webkit-scrollbar-track]:mx-1 [&::-webkit-scrollbar-track]:bg-transparent"
+        data-image-gallery
+      >
+        {row.images.map(({ path, pending }) => {
+          const image = resolveViewedImageAsset(path, {
+            threadId: threadRef.threadId,
+            workspaceRoot,
+          });
+          return image ? (
+            <div
+              key={path}
+              className="h-16 shrink-0 [&_img]:h-16 [&_img]:w-auto [&_img]:max-w-none"
+            >
+              <ChatMarkdownAssetImage
+                environmentId={threadRef.environmentId}
+                resource={image.resource}
+                pending={pending}
+                alt={image.alt}
+                srcFragment={image.srcFragment}
+                workspaceRoot={workspaceRoot}
+                maxHeightRem={4}
+                style={{ height: "4rem", width: "auto", maxWidth: "none" }}
+                onImageExpand={onImageExpand}
+              />
+            </div>
+          ) : null;
+        })}
+      </div>
+    );
+  }
   return (
     <div className="flex flex-wrap items-start gap-2 px-0.5" data-image-gallery>
       {row.images.map(({ path, pending, dimensions }) => {

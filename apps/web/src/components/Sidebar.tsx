@@ -313,6 +313,20 @@ import {
   SidebarSectionHeader,
   SidebarSectionPlaceholder,
 } from "./sidebar/SidebarListMarkers";
+// [Atlas] A16 : barre regroupée à la façon d'Atlas
+import {
+  AtlasGroupMenu,
+  AtlasSectionCard,
+  AtlasSectionHeader,
+  atlasRowLayout,
+  useAtlasGroupBy,
+  useAtlasSidebar,
+} from "../atlas/sidebar/AtlasSidebar";
+// [Atlas] A34 : projets cachés selon le mode
+import { useAtlasModeFilter } from "../atlas/modes/AtlasModes";
+import { atlasVisibleThreads } from "../atlas/modes/modes";
+// [Atlas] A35 : la ligne du graphe
+import { GraphSidebarRow } from "../atlas/graph/GraphSidebarRow";
 
 declare module "@tanstack/react-router" {
   interface HistoryState {
@@ -579,11 +593,14 @@ function useSidebarThreads(input: {
   );
   // Minute-quantized clocks would delay second-precise snooze wakes by up to a minute.
   const snoozeWakeClock = useSnoozeWakeClock(threads);
-  const [settledShelfExpanded, setSettledShelfExpanded] = useLocalStorage(
+  const [settledShelfStored, setSettledShelfExpanded] = useLocalStorage(
+    // [Atlas] A16 : renommé, voir plus bas
     SETTLED_SHELF_EXPANDED_KEY,
     false,
     Schema.Boolean,
   );
+  // [Atlas] A16 : la barre Atlas liste toujours les settled (ses sections les replient elles-mêmes)
+  const settledShelfExpanded = useAtlasGroupBy()[0] !== "t3" || settledShelfStored;
   const [snoozedShelfExpanded, setSnoozedShelfExpanded] = useLocalStorage(
     SNOOZED_SHELF_EXPANDED_KEY,
     false,
@@ -950,7 +967,8 @@ function useSidebarLookups(excludedEnvironmentIds: ReadonlySet<EnvironmentId>) {
       ? allServerConfigs
       : new Set([...allServerConfigs].filter((id) => !excludedEnvironmentIds.has(id)));
   const providerEntriesByEnvironment = useAtomValue(sidebarProviderEntriesAtom);
-  const projectGroups = useSidebarProjectGroups(excludedEnvironmentIds);
+  const atlasMode = useAtlasModeFilter(useSidebarProjectGroups(excludedEnvironmentIds)); // [Atlas] A34 : projets cachés par le mode
+  const projectGroups = atlasMode.groups; // [Atlas] A34
   const groupingSettings = useClientSettings(selectProjectGroupingSettings);
   const projectIconFallbacksByKey = useAtomValue(projectIconFallbacksByKeyAtom(groupingSettings));
   const environmentLabelById = new Map(
@@ -977,6 +995,7 @@ function useSidebarLookups(excludedEnvironmentIds: ReadonlySet<EnvironmentId>) {
     projectByKey,
     projectDisplayNameByKey,
     projectIconFallbacksByKey,
+    atlasHiddenProjects: atlasMode.hiddenRefs, // [Atlas] A34
   };
 }
 
@@ -1038,6 +1057,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     projectByKey,
     projectDisplayNameByKey,
     projectIconFallbacksByKey,
+    atlasHiddenProjects, // [Atlas] A34
   } = useSidebarLookups(excludedEnvironmentIds);
   const delegatedUnderParent = useDelegatedUnderParent();
   const router = useRouter();
@@ -1251,7 +1271,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const isSearchingThreads = threadSearchQuery.trim().length > 0;
   const showRecentSearches = searchFocused && !isSearchingThreads && recentSearches.length > 0;
   const showThreadList = !isSearchingThreads && !showRecentSearches;
-  const allThreads = useQuietThreadShells(isSearchingThreads);
+  const allThreads = atlasVisibleThreads(
+    useQuietThreadShells(isSearchingThreads),
+    atlasHiddenProjects,
+  ); // [Atlas] A34 : sessions des projets cachés
   const threads =
     excludedEnvironmentIds.size === 0
       ? allThreads
@@ -1521,7 +1544,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     visibleSnoozedThreads,
     visibleWorkingThreads,
     orderedThreadKeys: allOrderedThreadKeys,
-    threadByKey,
+    threadByKey: t3ThreadByKey, // [Atlas] A16 : remplacé par celui de la barre Atlas
     settledThreadKeys,
     snoozedThreadKeys,
     sectionByThreadKey,
@@ -1548,22 +1571,44 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     keepEmptyFolders: (group) =>
       scopedProjectGroups.length > 0 || (group.pinned && !group.archived),
   });
+  // [Atlas] A16 : sections de la barre Atlas (No group, Project, State) ; "T3 default" rend la barre d'origine
+  const atlasSidebar = useAtlasSidebar({
+    pinned: pinnedThreads,
+    active: activeThreads,
+    working: workingThreads,
+    snoozed: snoozedThreads,
+    settled: renderedSettledThreads,
+    routeKey: routeRowThreadKey,
+    projectGroups:
+      scopedProjectGroups.length === 0
+        ? [...scopeGroups, ...projectGroups.filter((project) => project.archived)]
+        : scopedProjectGroups,
+    keepEmptyFolders: (group) =>
+      scopedProjectGroups.length > 0 || (group.pinned && !group.archived),
+  });
+  const threadByKey = atlasSidebar.threadByKey ?? t3ThreadByKey; // [Atlas] A16
 
   const setThreadGroups = useSetThreadGroups();
-  const { outlines, groupOutlines, groupOutlinesByGroup, toggleGroup, orderedThreadKeys } =
-    useSidebarOutlines({
-      sections: [
-        ["pinned", pinnedThreads],
-        ["active", projectFolders === null ? activeThreads : []],
-        ["working", workingShelfExpanded ? visibleWorkingThreads : []],
-        ["snoozed", snoozedShelfExpanded ? visibleSnoozedThreads : []],
-        ["settled", settledShelfExpanded ? renderedSettledThreads : []],
-      ],
-      routeKey: routeRowThreadKey,
-      threadKeys: allOrderedThreadKeys,
-      settledThreads,
-      loadedThreads: threads,
-    });
+  const {
+    outlines,
+    groupOutlines,
+    groupOutlinesByGroup,
+    toggleGroup,
+    orderedThreadKeys: t3OrderedThreadKeys, // [Atlas] A16 : remplacé par l'ordre de la barre Atlas
+  } = useSidebarOutlines({
+    sections: [
+      ["pinned", pinnedThreads],
+      ["active", projectFolders === null ? activeThreads : []],
+      ["working", workingShelfExpanded ? visibleWorkingThreads : []],
+      ["snoozed", snoozedShelfExpanded ? visibleSnoozedThreads : []],
+      ["settled", settledShelfExpanded ? renderedSettledThreads : []],
+    ],
+    routeKey: routeRowThreadKey,
+    threadKeys: allOrderedThreadKeys,
+    settledThreads,
+    loadedThreads: threads,
+  });
+  const orderedThreadKeys = atlasSidebar.orderedKeys ?? t3OrderedThreadKeys; // [Atlas] A16
   // An archived, deleted or filtered row takes its editor along without a blur. End the rename, or
   // the editor would take focus when the row returns.
   if (renamingThreadKey !== null && !orderedThreadKeys.includes(renamingThreadKey)) {
@@ -3863,6 +3908,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           >
             <SidebarThreadHeader
               hasProjects={projects.length > 0 || excludedIds.length > 0}
+              atlasGroupMenu={
+                // [Atlas] A16 : bouton Groupe à gauche du filtre
+                <AtlasGroupMenu value={atlasSidebar.groupBy} onChange={atlasSidebar.setGroupBy} />
+              }
               projectScope={
                 <SidebarProjectScopeMenu
                   triggerRef={projectScopeTriggerRef}
@@ -3925,6 +3974,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 </SharedTooltipTrigger>
               </div>
             ) : null}
+            {/* [Atlas] A35 : au-dessus des sessions épinglées, le graphe s'ouvre comme une session */}
+            <GraphSidebarRow />
           </SidebarGroup>
         }
       >
@@ -4135,12 +4186,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           sortableId={threadKey}
                           contextDrag={rowsAtRest}
                           sortableDisabled={
+                            atlasSidebar.sections !== null || // [Atlas] A16 : pas de glisser entre sections Atlas
                             renamingThreadKey === threadKey ||
                             !draggableThreadKeys.has(threadKey) ||
                             optimisticDrop !== null
                           }
                           thread={thread}
-                          variant={rowVariant}
+                          variant={atlasSidebar.sections !== null ? "folder" : rowVariant} // [Atlas] A16 : une ligne par session
                           lastInGroup={
                             outline?.collapsed === true || outline?.members.at(-1) === thread
                           }
@@ -4157,6 +4209,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           }
                           layout={rowLayout}
                           section={section}
+                          atlasRow={
+                            atlasSidebar.sections !== null // [Atlas] A16
+                              ? atlasRowLayout(
+                                  folderRow !== undefined,
+                                  atlasSidebar.groupBy !== "project",
+                                )
+                              : undefined
+                          }
                           navigationParent={
                             outline?.id ??
                             folderRow ??
@@ -4255,6 +4315,58 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         onFileDropDraft={handleFileDrop}
                       />,
                     ];
+                    // [Atlas] A16 : sections de la barre Atlas à la place des étagères de T3
+                    if (atlasSidebar.sections !== null) {
+                      for (const section of atlasSidebar.sections) {
+                        const group = section.group;
+                        const card: ReactNode[] = []; // [Atlas] A16 : un groupe = une carte à contour
+                        if (section.kind === "project" && group !== null) {
+                          card.push(
+                            <SidebarProjectFolderHeader
+                              key={`atlas:${section.key}`}
+                              group={group}
+                              collapsed={section.collapsed}
+                              hiddenThreads={section.hidden}
+                              onDragProject={undefined} // [Atlas] A16 : pas de glisser-déposer des projets dans la barre Atlas
+                              draggedProject={undefined}
+                              onDropProject={dropProject}
+                              onToggle={() => atlasSidebar.toggle(section.key)}
+                              onNewThread={startThreadInProjectFolder}
+                              onContextMenu={handleProjectFolderContextMenu}
+                            />,
+                          );
+                        } else if (section.kind === "header") {
+                          card.push(
+                            <AtlasSectionHeader
+                              key={`atlas:${section.key}`}
+                              section={section}
+                              onToggle={() => atlasSidebar.toggle(section.key)}
+                            />,
+                          );
+                        }
+                        for (const thread of section.threads) {
+                          const key = scopedThreadKey(
+                            scopeThreadRef(thread.environmentId, thread.id),
+                          );
+                          card.push(
+                            renderThreadRow(
+                              thread,
+                              sectionByThreadKey.get(key) ?? "active",
+                              group !== null ? sidebarFolderRowId(group.projectKey) : undefined,
+                            ),
+                          );
+                        }
+                        items.push(
+                          <AtlasSectionCard
+                            key={`atlas-card:${section.key}`}
+                            plain={section.kind === "plain"}
+                          >
+                            {card}
+                          </AtlasSectionCard>,
+                        );
+                      }
+                      return items;
+                    }
                     for (const item of sidebarListItems) {
                       if (item.kind === "group") {
                         const outline = groupOutlines.get(item.key);
@@ -4516,7 +4628,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     }
                     return items;
                   })()}
-                  {settledShelfExpanded && hiddenSettledCount > 0 ? (
+                  {settledShelfExpanded &&
+                  atlasSidebar.showMoreSettled && // [Atlas] A16 : pas sous une section Settled repliée
+                  hiddenSettledCount > 0 ? (
                     <li className="list-none">
                       <button
                         type="button"

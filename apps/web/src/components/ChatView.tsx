@@ -399,6 +399,7 @@ import { ProviderSubagentBar } from "./chat/ProviderSubagentBar";
 import { getTriggerDisplayModelName } from "./chat/providerIconUtils";
 import { resolveScrollToEndClearance } from "./composerFooterLayout";
 import { ChatHeader } from "./chat/ChatHeader";
+import { AtlasTopBarHeader } from "../atlas/panes/paneActions"; // [Atlas] A23
 import { useSideChat } from "./chat/useSideChat";
 import { sideThreadComposer, sideThreadKindOf } from "@t3tools/client-runtime/side-thread";
 import { useOpenSurfaceInMainView } from "../hooks/useOpenSurfaceInMainView";
@@ -502,6 +503,9 @@ import {
   type LocalThreadErrorEntry,
   makeThreadErrorSetter,
 } from "./ChatView.logic";
+import { AtlasCacheBar } from "../atlas/cache/AtlasCacheBar"; // [Atlas] A4
+import { atlasOfferResumeCompaction } from "../atlas/compact/manualCompact"; // [Atlas] A31
+import { AtlasApiUsagePanel } from "../atlas/apiUsage/AtlasApiUsage"; // [Atlas] A32
 
 const EMPTY_PROVIDERS: ServerProvider[] = [];
 const ACTIVE_RUN_STATUSES: ReadonlySet<string> = new Set([
@@ -2638,6 +2642,7 @@ export default function ChatView(props: ChatViewProps) {
   useEffect(() => {
     if (
       embedded ||
+      backgroundThread || // [Atlas] A23
       !activeThread?.id ||
       terminalUiState.terminalOpen ||
       isMobileViewport ||
@@ -2681,6 +2686,7 @@ export default function ChatView(props: ChatViewProps) {
     };
   }, [
     activeThread?.id,
+    backgroundThread,
     embedded,
     focusComposerStable,
     isCoarsePointer,
@@ -3129,7 +3135,8 @@ export default function ChatView(props: ChatViewProps) {
     !nativeResumeCompactionDismissed &&
     !compactDisabled &&
     !hasHeldQueuedRuns &&
-    multipleModelSelections === null
+    multipleModelSelections === null &&
+    atlasOfferResumeCompaction // [Atlas] A31 : pas de bouton Compact / Keep ni de compaction avant l'envoi
       ? resumeCompactionAvailableAtMs({
           provider: selectedProvider,
           usedTokens: activeContextWindow.usedTokens,
@@ -3527,7 +3534,8 @@ export default function ChatView(props: ChatViewProps) {
     copyActiveThreadReferenceStable,
   ]);
 
-  usePasteToFocusComposer(embedded ? null : activeThreadId, composerRef);
+  // [Atlas] A23 : une session qui garde ses panneaux pendant qu'un graphe a la main ne lui prend pas le clavier
+  usePasteToFocusComposer(embedded || backgroundThread ? null : activeThreadId, composerRef);
   // A delegated task is a remote thread's subagent.
   const isSubagentThread =
     activeThread?.lineage.relationshipToParent === "subagent" || delegatedFrom !== null;
@@ -4234,7 +4242,8 @@ export default function ChatView(props: ChatViewProps) {
         onMouseUp={preventMiddleClickPasteOutsideEditable}
       >
         {embedded ? null : (
-          <header
+          // [Atlas] A23 : à plusieurs zones, l'en-tête monte dans la barre du haut commune
+          <AtlasTopBarHeader
             ref={threadPanelPopoverAnchorRef}
             data-chat-header
             className={cn(
@@ -4282,7 +4291,7 @@ export default function ChatView(props: ChatViewProps) {
                 : {})}
               {...(threadFindEnabled ? { onFindInThread: openThreadFindStable } : {})}
             />
-          </header>
+          </AtlasTopBarHeader>
         )}
 
         <div className="relative flex min-h-0 min-w-0 flex-1">
@@ -4484,6 +4493,8 @@ export default function ChatView(props: ChatViewProps) {
                   : "pointer-events-none absolute inset-x-0 bottom-0 z-20 pt-1.5 sm:pt-2",
               )}
             >
+              {/* [Atlas] A32 : quotas d'API en bas à droite, avec le panneau des détails */}
+              <AtlasApiUsagePanel open={threadPanelOpen} />
               <div ref={draftHeroTransitionGroupRef} className="chat-composer-lane w-full">
                 <div
                   data-chat-composer-stack="true"
@@ -4520,6 +4531,12 @@ export default function ChatView(props: ChatViewProps) {
                     <ChildThreadApprovals
                       threadRef={activeThreadRef}
                       onOpenThread={onOpenRelatedThreadStable}
+                    />
+                    {/* [Atlas] A4 : barre du cache et jetons du dernier tour, au-dessus de la saisie */}
+                    <AtlasCacheBar
+                      turns={serverProjection?.providerTurns}
+                      threadRef={activeThreadRef}
+                      tags={serverProjection?.thread.tags}
                     />
                     <div className="relative">
                       <ComposerSurface.Shell contextRow={showComposerContextStrip}>

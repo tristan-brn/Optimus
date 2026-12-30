@@ -15,6 +15,7 @@ import { useEffect, useState } from "react";
 import ChatView from "./ChatView";
 import { PoppedOutThreadState } from "./ThreadPopoutHost";
 import { WorkspacePageHeader } from "./WorkspacePageHeader";
+import { AtlasPanes } from "../atlas/panes/AtlasPanes"; // [Atlas] A23
 import {
   BackgroundThreadContext,
   HiddenThreadContext,
@@ -91,7 +92,7 @@ export function ThreadRouteView({
   target,
   background = false,
 }: {
-  target: ThreadRouteTarget;
+  target: ThreadRouteTarget | { kind: "graph"; folder: string }; // [Atlas] A35
   background?: boolean;
 }) {
   const navigate = useNavigate();
@@ -202,7 +203,9 @@ export function ThreadRouteView({
 
   let view: React.ReactNode = null;
   let redirect: React.ReactNode = null;
-  if (target.kind === "draft") {
+  if (target.kind === "graph") {
+    // [Atlas] A35 : la zone active dessine le graphe elle-même
+  } else if (target.kind === "draft") {
     if (
       draftSession &&
       hiddenKeys.has(
@@ -287,7 +290,16 @@ export function ThreadRouteView({
       inert={inert}
     >
       <BackgroundThreadContext value={background}>
-        <HiddenThreadContext value={background}>{view}</HiddenThreadContext>
+        <HiddenThreadContext value={background}>
+          {/* [Atlas] A23 : zone des sessions divisible façon Blender ; la zone active reçoit cette vue */}
+          <AtlasPanes
+            routeThread={target.kind === "server" ? target.threadRef : null}
+            routeDraft={draftId}
+            routeGraph={target.kind === "graph" ? target.folder : null}
+          >
+            {view}
+          </AtlasPanes>
+        </HiddenThreadContext>
       </BackgroundThreadContext>
       {background ? null : redirect}
     </SidebarInset>

@@ -1,4 +1,5 @@
 import type { KeybindingCommand } from "@t3tools/contracts/keybindings";
+import { ATLAS_EFFORT_KEYBINDING_COMMANDS } from "@t3tools/contracts/keybindings"; // [Atlas] A28
 import type { ComposerHandleRef } from "../../composerHandleContext";
 import type { BranchToolbarHandle } from "../BranchToolbar";
 import { closeOpenPopups } from "../ui/open-popups";
@@ -17,9 +18,10 @@ const COMPOSER_SHORTCUT_KEYS = [
   "composer.previousWorktree",
 ] as const satisfies readonly KeybindingCommand[];
 
-export const COMPOSER_SHORTCUT_COMMANDS: ReadonlySet<KeybindingCommand> = new Set(
-  COMPOSER_SHORTCUT_KEYS,
-);
+export const COMPOSER_SHORTCUT_COMMANDS: ReadonlySet<KeybindingCommand> = new Set([
+  ...COMPOSER_SHORTCUT_KEYS,
+  ...ATLAS_EFFORT_KEYBINDING_COMMANDS, // [Atlas] A28 : sinon T3 ne les laisse pas atteindre le composer
+]);
 
 const openControl =
   (composerRef: ComposerHandleRef, control: Parameters<ChatComposerHandle["openControl"]>[0]) =>
@@ -44,6 +46,15 @@ export function composerShortcutCommands(
     "composer.decreaseEffort": ({ event }) => {
       if (!event.repeat) composerRef.current?.stepReasoningEffort(-1);
     },
+    // [Atlas] A28 : Ctrl+1 à 5 = effort du plus bas au plus haut
+    ...Object.fromEntries(
+      ATLAS_EFFORT_KEYBINDING_COMMANDS.map((command, index) => [
+        command,
+        ({ event }: { readonly event: KeyboardEvent }) => {
+          if (!event.repeat) composerRef.current?.stepReasoningEffort({ level: index + 1 });
+        },
+      ]),
+    ),
     "composer.host": openControl(composerRef, "composer.host"),
     "composer.effort": openControl(composerRef, "composer.effort"),
     "composer.mode": openControl(composerRef, "composer.mode"),

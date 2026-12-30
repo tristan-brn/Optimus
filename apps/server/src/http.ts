@@ -2,7 +2,11 @@ import * as NodeZlib from "node:zlib";
 
 import * as NodeHttpServerRequest from "@effect/platform-node/NodeHttpServerRequest";
 import * as Mime from "effect/http/Mime";
-import { AuthOrchestrationOperateScope, AuthOrchestrationReadScope } from "@t3tools/contracts/auth";
+import {
+  AuthFilesystemReadScope, // [Atlas] A35
+  AuthOrchestrationOperateScope,
+  AuthOrchestrationReadScope,
+} from "@t3tools/contracts/auth";
 import { PROVIDER_SEND_TURN_MAX_FILE_BYTES } from "@t3tools/contracts/chatAttachment";
 import { EnvironmentHttpApi } from "@t3tools/contracts/environmentHttp";
 import { isDevProxiedPath } from "@t3tools/shared/devProxy";
@@ -699,10 +703,14 @@ function resolveDevRedirectUrl(devUrl: URL, requestUrl: URL): string {
   return redirectUrl.toString();
 }
 
-const authenticateRawRouteWithScope =
+// [Atlas] A32 : exporté pour la route des quotas d'API
+export const authenticateRawRouteWithScope =
   /* Request instrumentation already owns the span; keep this helper in that context. */
   Effect.fnUntraced(function* (
-    scope: typeof AuthOrchestrationReadScope | typeof AuthOrchestrationOperateScope,
+    scope:
+      | typeof AuthOrchestrationReadScope
+      | typeof AuthOrchestrationOperateScope
+      | typeof AuthFilesystemReadScope, // [Atlas] A35 : le graphe lit des dossiers
   ) {
     const request = yield* HttpServerRequest.HttpServerRequest;
     const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;

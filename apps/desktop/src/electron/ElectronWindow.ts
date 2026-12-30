@@ -21,6 +21,9 @@ import {
   loadWindowsForegroundApi,
 } from "./WindowsForeground.ts";
 import { startWindowsForegroundFocusThread } from "./WindowsForegroundFocusThread.ts";
+// [Atlas] A22 : correcteur anglais + français
+import { applyAtlasSpellcheck } from "../atlas/spellcheck.ts";
+import { applyAtlasTaskbar } from "../atlas/taskbar.ts"; // [Atlas] A21 : épingler = épingler Optimus
 
 function windowsForegroundFocusTarget(window: Electron.BrowserWindow) {
   return {
@@ -259,6 +262,8 @@ export const make = Effect.gen(function* () {
       return Effect.try({
         try: () => {
           const window = new Electron.BrowserWindow(options);
+          applyAtlasSpellcheck(window); // [Atlas] A22 : correcteur anglais + français
+          if (platform === "win32") applyAtlasTaskbar(window); // [Atlas] A21 : épingler = épingler Optimus, pas Electron
           if (behavior?.auxiliary === true) auxiliaryWindows.add(window);
           if (options.titleBarOverlay !== undefined && options.titleBarOverlay !== false) {
             titleBarOverlayWindows.add(window);

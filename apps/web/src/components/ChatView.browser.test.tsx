@@ -1674,7 +1674,7 @@ it("sends a Codex follow-up on a cold Claude thread without compacting first", a
   await using _app = await openApp(`/${ENVIRONMENT_ID}/${thread.id}`);
   await expect.element(page.getByText(`Answer 2 for ${thread.id}.`)).toBeVisible();
   const compactAndSend = page.getByRole("button", { name: "Compact and send" });
-  await expect.element(compactAndSend).toBeVisible();
+  await expect.element(compactAndSend).not.toBeInTheDocument(); // [Atlas] A31 : jamais proposé
 
   await page.getByRole("button", { name: "Claude Opus 4.6", exact: true }).click();
   // The picker lists only the active provider's models until you search.

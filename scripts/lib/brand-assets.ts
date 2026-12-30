@@ -121,7 +121,13 @@ export function resolveWebIconOverrides(
   ];
 }
 
-export const DEVELOPMENT_ICON_OVERRIDES = resolveWebIconOverrides("development", "dist/client");
+// [Atlas] A20 : l'app compilée ici garde les icônes d'Optimus (apps/web/public), pas celles de développement de T3
+export const DEVELOPMENT_ICON_OVERRIDES = Object.values(WEB_ICON_TARGET_FILENAMES).map(
+  (fileName): IconOverride => ({
+    sourceRelativePath: `apps/web/public/${fileName}`,
+    targetRelativePath: `dist/client/${fileName}`,
+  }),
+);
 
 export const DEVELOPMENT_PUBLIC_ICON_OVERRIDES = resolveWebIconOverrides(
   "development",

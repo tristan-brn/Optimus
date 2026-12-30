@@ -2,6 +2,10 @@
 
 Track token usage, cache hit rates, estimated API-equivalent costs, and pooled subscription quotas across all connected environments.
 
+<!-- [Atlas] A16 : estimation de cache pour le regroupement des conversations. -->
+
+In the sidebar's **State** grouping, Codex threads appear under **Cache warm** for ten minutes after their latest message or completed turn. New threads start the timer when created. This is a visual estimate, not a reported cache expiration.
+
 - **Open Usage**: Click **Usage** in the sidebar, press `mod+u` (web/desktop outside terminals), or pick **Usage** on mobile.
 - **Quick shortcuts** (web/desktop on Usage): `C` (Cost), `T` (Tokens), `L` (Limits), `mod+Shift+1/2/3/4` (24h / 7d / 30d / 90d), `Esc` (back).
 

@@ -92,6 +92,7 @@ import {
 import { formatCompactRelativeTime } from "@t3tools/client-runtime/relative-time";
 import { parseTimestampDate } from "../../timestampFormat";
 import type { SidebarThreadSummary } from "../../types";
+import { AtlasRowTail } from "../../atlas/sidebar/AtlasRowTail"; // [Atlas] A16
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
@@ -892,6 +893,8 @@ type SidebarThreadRowProps = {
   /** Outline rows: the group's color, drawn behind the row. */
   groupTint?: ProjectIconColor | undefined;
   layout: SidebarRowLayout;
+  // [Atlas] A16 : ligne de la barre Atlas (icône du provider, titre, dossier, temps)
+  atlasRow?: { indent: boolean; showProject: boolean } | undefined;
   navigationParent?: string | undefined;
   /** Read by the list motion, which fades a row that moves into or out of Working. */
   section?: SidebarSection | undefined;
@@ -1982,7 +1985,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                   ? "flex flex-col justify-center px-2.5 py-1.5"
                   : "flex h-9 items-center gap-2.5 px-2.5",
                 // Lines titles up with the folder name, past its chevron and icon.
-                outline ? "ps-3" : inFolder && "ps-9",
+                outline ? "ps-3" : inFolder && (props.atlasRow?.indent ?? true) && "ps-9", // [Atlas] A16 : retrait seulement dans un dossier
               )}
               onClick={handleClick}
               onPointerEnter={intentPrefetch.onPointerEnter}
@@ -1996,6 +1999,15 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         >
           {/* `contents` keeps one-line rows a single flex row. */}
           <div className={multiline ? "flex h-6 min-w-0 items-center gap-2.5" : "contents"}>
+            {/* [Atlas] A16 : l'icône du provider ouvre la ligne ; largeur libre pour l'étiquette du compte (« CP ») */}
+            {props.atlasRow ? (
+              <span data-atlas="A16" aria-hidden className="flex min-w-4 shrink-0 items-center">
+                <SidebarProviderStack
+                  thread={thread}
+                  providerEntryByInstanceId={props.providerEntryByInstanceId}
+                />
+              </span>
+            ) : null}
             {inFolder || !shows("projectIcon") ? null : (
               <span
                 className={cn(
@@ -2016,6 +2028,12 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             {outline && shows("projectIcon") ? projectFavicon : null}
             {draftIndicator}
             {title}
+            {/* [Atlas] A16 : le dossier après le titre */}
+            {props.atlasRow?.showProject && props.projectDisplayName ? (
+              <span className="max-w-[35%] shrink-0 truncate text-xs text-secondary-label">
+                {props.projectDisplayName}
+              </span>
+            ) : null}
             {outline ? (
               // The title keeps most of the line: a long machine name truncates first.
               <span className="flex max-w-[40%] min-w-0 items-center gap-1.5">
@@ -2057,7 +2075,34 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                     snoozeMenuOpen && "pointer-events-none absolute right-0 opacity-0",
                   )}
                 >
-                  {pendingSync ? (
+                  {props.atlasRow ? (
+                    // [Atlas] A16 : mini barre du cache, temps (ou synchro en attente), puis icône d'état
+                    <AtlasRowTail
+                      thread={thread}
+                      time={
+                        pendingSync ? (
+                          <PendingSyncLabel />
+                        ) : (
+                          <RelativeTimeLabel
+                            timestamp={
+                              variantAction === "unsettle"
+                                ? resolveSettledThreadTimestamp(thread)
+                                : resolveThreadActivityTimestamp(thread)
+                            }
+                          />
+                        )
+                      }
+                      status={
+                        topStatus ? (
+                          <TopStatusIcon
+                            icon={topStatus.icon}
+                            className={cn("size-3", topStatus.className)}
+                          />
+                        ) : null
+                      }
+                      statusLabel={topStatus?.label ?? null}
+                    />
+                  ) : pendingSync ? (
                     <span className="text-xs">
                       <PendingSyncLabel />
                     </span>

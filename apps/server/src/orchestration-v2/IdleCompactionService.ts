@@ -1,10 +1,14 @@
 import { CommandId, MessageId, type RunId, type ThreadId } from "@t3tools/contracts/baseSchemas";
 import { IDLE_COMPACTION_TEXT } from "@t3tools/contracts/orchestrationV2";
-import { type ScheduledTask, scheduledTaskThreadMode } from "@t3tools/contracts/scheduledTask";
 import {
-  resolveIdleCompaction,
-  resolveProjectProviderInstanceEnabled,
-} from "@t3tools/contracts/settings";
+  atlasCacheMode, // [Atlas] A24 : compacter / garder chaud / rien, par session
+  ATLAS_CACHE_WARM_TEXT,
+  atlasWarmCount,
+  atlasWarmQuietHour,
+  atlasWarmTag,
+} from "@t3tools/contracts/atlas";
+import { type ScheduledTask, scheduledTaskThreadMode } from "@t3tools/contracts/scheduledTask";
+import { resolveProjectProviderInstanceEnabled } from "@t3tools/contracts/settings"; // [Atlas] A24 : sans resolveIdleCompaction
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -80,7 +84,8 @@ export const make = Effect.gen(function* () {
         const claudeInstance = Object.hasOwn(current.providerInstances, thread.providerInstanceId)
           ? current.providerInstances[thread.providerInstanceId]?.driver === "claudeAgent"
           : thread.providerInstanceId === "claudeAgent";
-        const mode = resolveIdleCompaction(current, thread.providerInstanceId);
+        // [Atlas] A24 : le mode de la session (tag) remplace le réglage global ; par défaut on compacte
+        const mode = atlasCacheMode(thread.tags);
         if (
           !claudeInstance ||
           mode === "off" ||
@@ -94,7 +99,6 @@ export const make = Effect.gen(function* () {
         const scheduled = run.freshContext
           ? null
           : yield* scheduledContinuation(threadId, run.userMessageId);
-        if (mode !== "beforeCacheExpires" && scheduled === null) return;
         const activeProviderThreadIds =
           thread.activeProviderThreadId === null ? [] : [thread.activeProviderThreadId];
         const records = yield* projections.getThreadRecords(
@@ -124,10 +128,8 @@ export const make = Effect.gen(function* () {
             contextTransferStatuses: ["pending"],
           },
         );
-        const recordsMode = resolveIdleCompaction(current, records.thread.providerInstanceId);
         if (
-          recordsMode === "off" ||
-          (recordsMode !== "beforeCacheExpires" && scheduled === null) ||
+          atlasCacheMode(records.thread.tags) !== mode || // [Atlas] A24
           !resolveProjectProviderInstanceEnabled(
             current,
             records.thread.projectId,
@@ -146,12 +148,29 @@ export const make = Effect.gen(function* () {
           run = latestRun;
           continue;
         }
+        // [Atlas] A24 : un tour qui ne vient pas du maintien du cache remet le compteur de relances à zéro
+        let warmCount = atlasWarmCount(records.thread.tags);
+        const userText = records.messages.find(
+          (message) => message.id === latestRun?.userMessageId,
+        )?.text;
+        if (warmCount > 0 && userText !== undefined && userText !== ATLAS_CACHE_WARM_TEXT) {
+          yield* orchestrator.dispatch({
+            type: "thread.tag.set",
+            commandId: CommandId.make(`server:atlas-warm-reset:${threadId}:${run.id}`),
+            threadId,
+            tag: atlasWarmTag(warmCount),
+            tagged: false,
+          });
+          warmCount = 0;
+        }
         const nowMs = DateTime.toEpochMillis(yield* DateTime.now);
-        const window = idleCompactionWindow(records, nowMs);
+        // [Atlas] A24 : compacter seulement au-delà de 200K de contexte ; garder chaud quelle que soit la taille
+        const window = idleCompactionWindow(records, nowMs, mode === "warm" ? 0 : 200_000);
         if (window?.runId !== run.id) return;
         // The next scheduled run would miss the cache, so compact while it is warm, unless
         // this run's own native background work is still running.
         let compactNow =
+          mode === "compact" && // [Atlas] A24
           scheduled !== null &&
           (scheduled.nextRunMs === null || scheduled.nextRunMs > window.endMs) &&
           !window.hasNativeBackgroundWork;
@@ -161,7 +180,6 @@ export const make = Effect.gen(function* () {
           const nextRuns = tasks.flatMap((task) => nextRunInThreadMs(task, threadId) ?? []);
           compactNow = nextRuns.length > 0 && nextRuns.every((runMs) => runMs > window.endMs);
         }
-        if (!compactNow && recordsMode !== "beforeCacheExpires") return;
         if (!compactNow && nowMs < window.startMs) {
           yield* Effect.sleep(Duration.millis(window.startMs - nowMs));
           continue;
@@ -198,6 +216,36 @@ export const make = Effect.gen(function* () {
             (yield* session.value.owesBackgroundWake(providerThread))
           )
             return;
+        }
+        // [Atlas] A24 : garder chaud = un petit message qui relance le cache, au lieu de /compact
+        if (mode === "warm") {
+          // La nuit (00h-08h), on laisse le cache expirer ; il ne repart pas tout seul le matin.
+          if (atlasWarmQuietHour(nowMs)) return;
+          // Compteur de relances d'affilée, affiché à la place de la flamme
+          for (const [tag, tagged] of [
+            ...(warmCount > 0 ? [[atlasWarmTag(warmCount), false] as const] : []),
+            [atlasWarmTag(warmCount + 1), true] as const,
+          ]) {
+            yield* orchestrator.dispatch({
+              type: "thread.tag.set",
+              commandId: CommandId.make(`server:atlas-warm-count:${threadId}:${run.id}:${tag}`),
+              threadId,
+              tag,
+              tagged,
+            });
+          }
+          yield* orchestrator.dispatch({
+            type: "message.dispatch",
+            commandId: CommandId.make(`server:atlas-warm:${threadId}:${run.id}`),
+            messageId: MessageId.make(`atlas-warm:${threadId}:${run.id}`),
+            threadId,
+            text: ATLAS_CACHE_WARM_TEXT,
+            attachments: [],
+            createdBy: "agent",
+            creationSource: "server",
+            dispatchMode: { type: "start_immediately" },
+          });
+          return;
         }
         yield* orchestrator.dispatch({
           type: "message.dispatch",

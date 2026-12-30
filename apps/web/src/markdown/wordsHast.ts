@@ -30,6 +30,7 @@ import {
   sanitizeChatHast,
 } from "@t3tools/shared/markdownHast";
 
+import { splitNoteLinks } from "../atlas/graph/noteLinks"; // [Atlas] A35 : [[liens]] entre fichiers
 import { rehypeChipPunctuation } from "../components/chat/markdownChipPunctuation";
 import { createHeadingIds, rehypeHeadingIds } from "../components/chat/markdownFragments";
 import { rehypeTextDirection } from "../components/chat/markdownTextDirection";
@@ -993,6 +994,14 @@ const link = (href: string, label: string, properties: Element["properties"] = {
 });
 
 function linkText(value: string, walk: Walk): ElementContent[] | null {
+  // [Atlas] A35 : [[liens]] entre fichiers
+  const notes = splitNoteLinks(value);
+  if (notes)
+    return notes.flatMap((part) =>
+      typeof part === "string"
+        ? (linkText(part, walk) ?? [{ type: "text", value: part }])
+        : [link(part.href, part.label)],
+    );
   if (!value.includes(`${THREAD_LINK_PROTOCOL}://`)) return linkFilesAndReferences(value, walk);
   const parts: ElementContent[] = [];
   let offset = 0;
@@ -1999,7 +2008,8 @@ function applyFootnoteMode(hast: Root, mode: NonNullable<MarkdownExtensions["foo
 }
 
 /** ChatMarkdown's sanitized hast for `text`, rendered by Words. */
-function wordsOptions(options: WordsHastOptions): RenderOptions {
+function wordsOptions(options: WordsHastOptions, text: string): RenderOptions {
+  // [Atlas] A35 : `text` pour le réglage singleTilde plus bas
   const { extensions } = options;
   const math = options.math && !extensions.userMessage;
   return {
@@ -2010,7 +2020,8 @@ function wordsOptions(options: WordsHastOptions): RenderOptions {
     autolinkBoundaries: true,
     // CommonMark's flanking rules leave `**文本。**后续` unclosed; this lets CJK emphasis close.
     cjk: true,
-    singleTilde: !extensions.userMessage,
+    // [Atlas] A35 : deux [[~/liens]] ne barrent pas le texte entre eux
+    singleTilde: !extensions.userMessage && !text.includes("[[~/"),
     leadingWhitespace: extensions.leadingWhitespace === true,
     windowsPaths: true,
     codeMeta: true,
@@ -2071,7 +2082,7 @@ function chatHast(tree: Root, walk: Walk, normalizeMath = walk.options.mathSearc
 export function wordsHast(markdown: string, options: WordsHastOptions): Root {
   const { extensions } = options;
   const text = options.questions === true ? blankCodexQuestionFences(markdown) : markdown;
-  const renderOptions = wordsOptions(options);
+  const renderOptions = wordsOptions(options, markdown); // [Atlas] A35
   const insights = options.insights ? insightSource(text, renderOptions) : null;
   const source = insights?.source ?? text;
   const walk = walks(source, options, renderOptions, insights?.marker)();
@@ -2116,7 +2127,7 @@ export function wordsBlocks(markdown: string, math: boolean): WordsBlocks {
     insights: false,
     extensions: {},
   };
-  const source = markdownHtml(markdown, wordsOptions(options));
+  const source = markdownHtml(markdown, wordsOptions(options, markdown)); // [Atlas] A35
   const renders = new Map<
     ((markdown: string) => string) | undefined,
     { readonly html: string; readonly blocks: readonly HtmlBlock[] }

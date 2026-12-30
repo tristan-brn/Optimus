@@ -79,3 +79,13 @@ it("activates the focused action with Space or Enter", async () => {
   press("Enter");
   await expect(third).resolves.toBe("rename");
 });
+
+// [Atlas] A26
+it("chooses an item by its letter, through a submenu", async () => {
+  using _fixture = setup();
+  const result = showContextMenuFallback(items);
+  press("c");
+  expect(label()).toBe("Path");
+  press("b");
+  await expect(result).resolves.toBe("branch");
+});

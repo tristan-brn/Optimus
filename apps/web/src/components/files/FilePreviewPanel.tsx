@@ -122,6 +122,7 @@ import { LargeTextPreview } from "./LargeTextPreview";
 import { PreviewImage } from "./PreviewImage";
 import FileBrowserPanel from "./FileBrowserPanel";
 import { FileExplorerPane } from "./FileExplorerPane";
+import { FileTokens } from "../../atlas/graph/tokens"; // [Atlas] A35
 import { FileBreadcrumbs } from "./FileBreadcrumbs";
 import { breadcrumbPathOf, retainedBreadcrumbTrail, trailChildOf } from "./filePath";
 import { ChunkedMarkdown } from "./ChunkedMarkdown";
@@ -221,6 +222,8 @@ interface FilePreviewPanelProps {
   onPendingChange: (relativePath: string, pending: boolean) => void;
   selectedFilePending: boolean;
   workspaceMutationId: string | null;
+  /** [Atlas] A35 : pas de liste de fichiers à côté du fichier, le graphe en tient lieu. */
+  hideExplorer?: boolean;
 }
 
 const MermaidFilePreview = lazy(() =>
@@ -1722,6 +1725,7 @@ function FilePreviewPanelContent({
   onPendingChange,
   selectedFilePending,
   workspaceMutationId,
+  hideExplorer = false, // [Atlas] A35
 }: FilePreviewPanelProps) {
   const handlePendingChange = useStableCallback((path: string, pending: boolean) => {
     if (pending) useRightPanelStore.getState().keepFile(threadRef, path);
@@ -1822,7 +1826,7 @@ function FilePreviewPanelContent({
   const [documentActionsSlot, setDocumentActionsSlot] = useState<HTMLElement | null>(null);
   const showExplorer = shouldShowFileExplorer({
     relativePath: previewPath,
-    explorerOpen,
+    explorerOpen: explorerOpen && !hideExplorer, // [Atlas] A35
     attachmentOpen: attachment !== undefined,
   });
   const [renderMarkdownPreferred, setRenderMarkdownPreferred] = useLocalStorage(
@@ -2150,6 +2154,13 @@ function FilePreviewPanelContent({
               />
             </div>
           </ScrollArea>
+          {/* [Atlas] A35 : ce qu'un markdown coûte à lire pour un agent */}
+          {isMarkdown && file.data ? (
+            <FileTokens
+              text={file.data.contents}
+              bytes={file.data.truncated ? file.data.byteLength : null}
+            />
+          ) : null}
           {absolutePath &&
           (environmentId === primaryEnvironmentId ||
             environmentId === hostEnvironmentId ||
@@ -2258,7 +2269,7 @@ function FilePreviewPanelContent({
           ) : null}
           {/* Document previews render their actions here instead of a second header row. */}
           <div ref={setDocumentActionsSlot} className="contents" />
-          {!isHostFile && previewPath !== null ? (
+          {!hideExplorer /* [Atlas] A35 */ && !isHostFile && previewPath !== null ? (
             <FileSurfaceAction
               label={explorerOpen ? gt`Hide file explorer` : gt`Show file explorer`}
               pressed={explorerOpen}

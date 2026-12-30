@@ -466,6 +466,7 @@ export interface ChatComposerHandle {
     text: string,
     options?: { ensureLeadingBoundary?: boolean; clipboardPaste?: PastedComposerClipboard },
   ) => boolean;
+  insertTextAtCaret: (text: string) => boolean; // [Atlas] A35
   pasteTextAtEnd: (
     clipboardData: DataTransfer,
     options: { bypassAutoAttachment: boolean; trusted: boolean },
@@ -476,7 +477,7 @@ export interface ChatComposerHandle {
   ) => boolean;
   replyToResponse: (response: ResponseContextRecord) => boolean;
   openModelPicker: () => void;
-  stepReasoningEffort: (direction: 1 | -1) => void;
+  stepReasoningEffort: (direction: 1 | -1 | { readonly level: number }) => void; // [Atlas] A28
   toggleModelPicker: () => void;
   openControl: (command: KeybindingCommand) => void;
   isModelPickerOpen: () => boolean;
@@ -4017,6 +4018,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     return inserted;
   };
   const insertComposerTextAtEndStable = useStableCallback(insertComposerTextAtEnd);
+  const insertComposerTextAtCaretStable = useStableCallback((text: string) =>
+    insertComposerText(text, "cursor", { ensureLeadingBoundary: true }),
+  );
 
   const insertComposerFolders = async (
     folders: readonly { readonly name: string; readonly path: string | null }[],
@@ -4718,6 +4722,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         countPreparingComposerImages(attachmentTargetKey) > 0 ||
         pendingDraftWork.has(attachmentTargetKey),
       insertTextAtEnd: insertComposerTextAtEndStable,
+      // [Atlas] A35 : un nœud du graphe s'insère là où l'on écrivait.
+      insertTextAtCaret: insertComposerTextAtCaretStable,
       pasteTextAtEnd: (clipboardData, options) => {
         if (!canInsertComposerText) return false;
         const shortcutArmed = consumePasteAsTextShortcut(pasteAsTextShortcutUntilRef);

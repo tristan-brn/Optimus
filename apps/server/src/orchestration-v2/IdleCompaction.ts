@@ -21,7 +21,7 @@ import { runOutcome } from "./RestartBackgroundNote.ts";
 const MIN_CONTEXT_TOKENS = COMPACTION_SUGGESTION_MIN_TOKENS;
 // Start this long before the cache expires: enough for the session to resume
 // and send the compaction while the cache is still warm.
-const LEAD_MS = 2 * 60_000;
+const LEAD_MS = 3 * 60_000; // [Atlas] A24 : 3 min avant la fin du cache (T3 : 2)
 const CLAUDE_SESSION_CRON_TASK_PREFIX = "claude-session-cron:";
 
 // ScheduleWakeup and session crons live only in the Claude process without
@@ -94,6 +94,7 @@ export function idleCompactionWindow(
     contextTransfers,
   }: IdleCompactionRecords,
   nowMs: number,
+  minTokens: number = MIN_CONTEXT_TOKENS, // [Atlas] A24 : 0 pour garder chaud
 ): {
   readonly runId: (typeof runs)[number]["id"];
   readonly startMs: number;
@@ -152,7 +153,7 @@ export function idleCompactionWindow(
   )
     return null;
   const usage = latestTokenUsage(providerTurns, providerThread.id);
-  if ((usage?.usedTokens ?? 0) < MIN_CONTEXT_TOKENS) return null;
+  if ((usage?.usedTokens ?? 0) < minTokens) return null;
   const endMs = promptCacheEndMs(usage);
   if (endMs === null || nowMs >= endMs) return null;
   return {

@@ -363,6 +363,30 @@ it.layer(NodeServices.layer)("keybindings", (it) => {
     }).pipe(Effect.provide(layerKeybindings())),
   );
 
+  // [Atlas] A28
+  it.effect("gives a saved stock Ctrl+1 to effort and keeps one the user changed", () =>
+    Effect.gen(function* () {
+      const { keybindingsConfigPath } = yield* ServerConfig.ServerConfig;
+      const when = "!modelPickerOpen && isDesktop";
+      const mine: KeybindingRule = { key: "mod+2", command: "terminal.toggle", when };
+      yield* writeKeybindingsConfig(keybindingsConfigPath, [
+        { key: "mod+1", command: "thread.jump.1", when },
+        mine,
+      ]);
+
+      const keybindings = yield* Keybindings.Keybindings;
+      yield* keybindings.syncDefaultKeybindingsOnStartup;
+
+      const persisted = yield* readKeybindingsConfig(keybindingsConfigPath);
+      assert.deepEqual(
+        persisted.filter(
+          (entry) => (entry.key === "mod+1" || entry.key === "mod+2") && entry.when === when,
+        ),
+        [{ key: "mod+1", command: "composer.effort.1", when }, mine],
+      );
+    }).pipe(Effect.provide(layerKeybindings())),
+  );
+
   it.effect("skips conflicting default keybindings on startup and logs a detailed warning", () => {
     const messages: string[] = [];
     const logger = Logger.make(({ message }) => {

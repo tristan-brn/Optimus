@@ -40,6 +40,8 @@ import * as ProviderSessionRuntime from "../persistence/ProviderSessionRuntime.t
 import * as ServerSettings from "../serverSettings.ts";
 import * as AgentSessionScanner from "./AgentSessionScanner.ts";
 import * as ProjectService from "./ProjectService.ts";
+import { atlasSkipsTranscript } from "../atlas/sessionSync/t3Born.ts"; // [Atlas] A8
+import { atlasContinuedAt, atlasImportSettled } from "../atlas/sessionSync/importTweaks.ts"; // [Atlas] A8
 
 const IMPORT_EVENT_PREFIX = "agent-session-import:v2";
 // Keeps each IN (?) query below SQLite's 32,766 bound-parameter limit.
@@ -281,6 +283,11 @@ const make = Effect.gen(function* () {
           return;
         }
 
+        // [Atlas] A8 : ni les sessions nées dans T3 (doubles) ni celles lancées par un script
+        if (atlasSkipsTranscript(source.filePath)) {
+          skippedCount += 1;
+          return;
+        }
         const imported: ImportOutcome = yield* Effect.gen(function* () {
           const thread = outcome.thread;
           if (
@@ -404,6 +411,13 @@ const make = Effect.gen(function* () {
                   return holdsAll ? ("existing" as const) : ("thread-diverged" as const);
                 }
                 if (stored.length > thread.messages.length) return "thread-diverged" as const;
+                // [Atlas] A8 : seul un message postérieur au rangement ressort la session
+                const continuedAt = atlasContinuedAt(
+                  thread.messages,
+                  DateTime.toEpochMillis(
+                    existing.value.thread.settledAt ?? existing.value.thread.updatedAt,
+                  ),
+                );
                 yield* writeRevision([
                   ...(thread.omittedMessageCount > 0
                     ? [
@@ -416,6 +430,25 @@ const make = Effect.gen(function* () {
                     : []),
                   ...changed,
                   ...contextUsage,
+                  // [Atlas] A8 : continuée ailleurs → revient dans la liste active, à l'heure de son dernier message
+                  ...(continuedAt === null
+                    ? []
+                    : [
+                        {
+                          id: EventId.make(`${IMPORT_EVENT_PREFIX}:thread:${threadId}:unsettled`),
+                          type: "thread.unsettled" as const,
+                          threadId,
+                          providerInstanceId: thread.providerInstanceId,
+                          occurredAt: yield* DateTime.now,
+                          payload: {
+                            ...existing.value.thread,
+                            updatedAt: dateTime(continuedAt),
+                            settledOverride: null,
+                            settledAt: null,
+                            unsettledAt: yield* DateTime.now,
+                          },
+                        },
+                      ]),
                 ]);
                 yield* persistRuntime;
                 yield* runtimes.recordImportedTranscript({ threadId, source });
@@ -435,6 +468,11 @@ const make = Effect.gen(function* () {
           });
           const createdAt = dateTime(thread.createdAt);
           const updatedAt = dateTime(thread.updatedAt);
+          // [Atlas] A8 : une session récente arrive dans la liste active, pas en Settled
+          const settled = atlasImportSettled(
+            thread.updatedAt,
+            DateTime.toEpochMillis(yield* DateTime.now),
+          );
           const appThread: OrchestrationV2AppThread = {
             createdBy: "system",
             creationSource: "server",
@@ -460,8 +498,8 @@ const make = Effect.gen(function* () {
             createdAt,
             updatedAt,
             archivedAt: null,
-            settledOverride: "settled",
-            settledAt: updatedAt,
+            settledOverride: settled ? "settled" : null, // [Atlas] A8
+            settledAt: settled ? updatedAt : null,
             unsettledAt: null,
             snoozedUntil: null,
             snoozedAt: null,

@@ -25,6 +25,28 @@ On web and desktop, a file link in the chat opens in a dialog, so the right pane
 - Files outside the workspace open read-only.
 - Edits save on their own. If an agent changes the same file while you edit it, T3 Code keeps both texts and asks which one to use.
 
+## File graph
+
+<!-- [Atlas] A35 : graphe des fichiers. -->
+
+See how far a project goes and edit its instructions. Choose **Graph** at the top of the sidebar to show it in place of the current thread, or the graph button at the top right to open it beside your threads. The folder of your last thread is in the center, with its files and subfolders around it. The graph starts with notes (`.md`) only.
+
+- **Folders**: Double-click one to put it in the center, or double-click the center to go up one folder. Click one to list its files in the side panel. You can go up to `00 - Second Brain` or, elsewhere, to the project's folder. Point at the project name at the top left for the list of projects.
+- **Files**: Click to view or edit one in the graph's side panel. Edits save to the real file, and the panel stays open while you work in a thread beside it or change the folder in the center. Two lines across the graph cross at the open file; the rest of the graph stays dimmed. Click an empty spot to deselect it. The arrows at the top of the panel go back and forward through what you opened.
+- **Filters**: The bar at the bottom holds every setting. Its filter menu turns on families: Notes, Documents, Design (files you work on in a creative app), Assets (images, video, sound, fonts), Code, Data, System, and Other. Under them, Notes divides into Instructions, Skills, Memory, and Tracking, and files that usually hold keys, like `.env`, are apart as Secrets. Each family has its color, on its files and on its extensions in **Extensions**. Types with no file here stay out of the menu, and **All files** counts everything in the folder, including what the filters hide. Files are sorted by name and location, not by content. `Ctrl`+click (`Cmd`+click on macOS) a filter to show only that one, and again to bring the others back.
+- **Display**: **Depth** sets how many levels are open, up to the deepest file shown, and **Group above** how many items a folder can hold before its files are grouped in a **+N** bubble. Switch one off to remove its limit. Switch **Show folders** off to keep only the lines between files: a folder comes back when you point at one of its files, or when **Depth** keeps it closed.
+- **Style**: The palette in the bar draws the same files another way. **Crown** shows where most files are, **Constellation** how folders branch, **Orbits** which folders have instructions (in red), and **Link circle** how notes link to each other. Clicks, filters, and zoom work the same. Choose **By folder** or **By link** to leave a style.
+- **Temp and Repos**: `99 - Temp` folders and code repositories are hidden until you turn them on. Settings, zoom, and position belong to the graph: they stay the same from folder to folder.
+- **Links**: Choose **By link** to arrange the files by their links instead of their folders, around the folder's `CLAUDE.md`. Every note is there, including those nothing links to, plus the files, scripts, and Notion pages the notes mention. Point at a file from another folder to see its full path; you can edit it if it is under the folder you can go up to. Links are followed on into notes outside the second brain, such as Claude's memory, but not into another project's. Only `[[path]]` and `[text](path)` count as links; a path between backticks does not. In **By folder**, **Show links** draws the links without moving anything.
+- **Direction**: An arrow goes from the note to what it mentions, and has two heads when both mention each other. **Links** keeps everything you reach from the folder's `CLAUDE.md` by following links from file to file, **Backlinks** everything that leads to it, **Both** every link. Point at a file to bring out its own links. New links appear when a note is saved.
+- **From note to note**: In a rendered note or a message, click a `[[path]]` link to open its file.
+- **To a thread**: Right-click a file, folder, or Notion page and choose **Add to chat** (`A` in the desktop app). Its link goes where your cursor was in the message, in the thread beside the graph, ready for you to keep typing. Without a thread on screen, it goes to your last one.
+- **From a thread**: Click the graph icon after a file link to show that file in the graph beside the thread, or in the graph already open.
+- **Other projects**: The graph keeps its folder when you change threads. Choose **Switch project**, the arrows next to the project name, to move it to the folder of your last thread, or open a second graph.
+- **Other apps**: Double-click a design file, image, or document to open it in its Windows app. Scripts never run from the graph.
+
+The graph works on the computer that runs Optimus.
+
 ## Inline review comments
 
 Select lines in any diff or workspace file to leave a review comment. Comments attach to your composer as inline context chips so you can collect feedback across multiple files and send it to the agent in one message.

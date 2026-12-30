@@ -243,6 +243,9 @@ import {
   splitMarkdownStreamBlocks,
   type MarkdownStreamBlocks,
 } from "@t3tools/shared/markdownStreamBlocks";
+import { NoteLink } from "../atlas/graph/NoteLink"; // [Atlas] A35 : [[liens]] entre fichiers
+import { noteLinkTarget } from "../atlas/graph/noteLinks"; // [Atlas] A35 : [[liens]] entre fichiers
+import { wrapSpacedWindowsPathDestinations } from "../atlas/markdown/spacedPaths"; // [Atlas] A33 : chemins Windows avec espaces
 import { MarkdownMermaidCodeBlock } from "./chat/MarkdownMermaidCodeBlock";
 import { MarkdownTable } from "./chat/MarkdownTable";
 import { MarkdownDetails } from "./chat/MarkdownDetails";
@@ -259,7 +262,8 @@ import {
   threadPanelRoot,
 } from "./chat/ChatMarkdownMedia";
 import { MarkdownExternalLinkContent } from "./chat/MarkdownExternalLink";
-import { MarkdownFileLink } from "./chat/MarkdownFileLink";
+// [Atlas] A35 : le même lien, avec l'icône du graphe derrière
+import { MarkdownFileLinkWithGraph as MarkdownFileLink } from "../atlas/graph/OpenInGraph";
 import { canUseMarkdownFileShellActions } from "./chat/MarkdownFileLink.logic";
 import { markdownFileChips, type MarkdownLinkBase } from "./chat/markdownFileChips";
 import { handleMarkdownFragmentClick } from "./chat/markdownFragments";
@@ -1676,6 +1680,15 @@ const CHAT_MARKDOWN_COMPONENTS = {
         <AssistantCitationEmbed citation={citation} leading={leadsBlock()} trailing={endsBlock()} />
       );
     }
+    // [Atlas] A35 : [[liens]] entre fichiers
+    const note = noteLinkTarget(href);
+    if (note !== null) {
+      return (
+        <NoteLink target={note} from={imageBaseDir ?? cwd} cwd={cwd} threadRef={threadRef}>
+          {children}
+        </NoteLink>
+      );
+    }
     const threadLink = href ? parseChatThreadLinkHref(href, environmentId) : null;
     if (threadLink) {
       const written = hastPlainTextDeep(node);
@@ -2659,7 +2672,7 @@ function getFinishedMarkdownElements(
 }
 
 function ChatMarkdown({
-  text,
+  text: authoredText,
   tree,
   className,
   inline = false,
@@ -2670,6 +2683,8 @@ function ChatMarkdown({
   speechOffsets = false,
   ...props
 }: ChatMarkdownProps) {
+  // [Atlas] A33 : chemins Windows avec espaces ; un arbre déjà analysé garde ses positions dans le texte d'origine
+  const text = tree ? authoredText : wrapSpacedWindowsPathDestinations(authoredText);
   const { isStreaming, streamingId } = props;
   // Merging the blocks at completion would clear the reader's selection and reset code wrapping.
   const [streamedId, setStreamedId] = useState(isStreaming ? streamingId : undefined);

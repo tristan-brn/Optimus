@@ -143,7 +143,7 @@ export function getComposerReasoningStep(
     prompt: string;
     cursor: number;
     includePlanAgent?: boolean | undefined;
-    direction: 1 | -1;
+    direction: 1 | -1 | { readonly level: number }; // [Atlas] A28
   },
   m: M = mSource,
 ): {

@@ -278,6 +278,11 @@ import * as ThreadSettlementService from "./orchestration-v2/ThreadSettlementSer
 import * as IdleCompactionService from "./orchestration-v2/IdleCompactionService.ts";
 import { OrchestratorV2 } from "./orchestration-v2/Orchestrator.ts";
 import * as BackgroundCompactionService from "./orchestration-v2/BackgroundCompactionService.ts";
+import * as AtlasSessionSync from "./atlas/sessionSync/sessionSync.ts"; // [Atlas] A8
+import * as AtlasApiUsageRoute from "./atlas/apiUsage/route.ts"; // [Atlas] A32
+import * as AtlasGraphRoute from "./atlas/graph/route.ts"; // [Atlas] A35
+import * as AtlasModelScoresRoute from "./atlas/modelScores/route.ts"; // [Atlas] A38
+import * as OptimusTregRoute from "./atlas/treg/route.ts"; // [Optimus] O1
 import * as ThreadPullRequestService from "./orchestration-v2/ThreadPullRequestService.ts";
 import * as ThreadIssueService from "./orchestration-v2/ThreadIssueService.ts";
 import * as RunFinalizationService from "./orchestration-v2/RunFinalizationService.ts";
@@ -814,6 +819,7 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
   HostTimeZone.layer,
   layerThreadSettlementWorker,
   layerIdleCompactionWorker,
+  AtlasSessionSync.layer, // [Atlas] A8 : sessions partagées avec le Desktop
   StorageCleanup.layer.pipe(
     Layer.provide(
       Layer.mergeAll(
@@ -1057,6 +1063,10 @@ const layerMakeRoutes = Layer.mergeAll(
     ),
     ServerHttp.layerOtlpTracesProxyRoute,
     ServerHttp.layerDesktopReadinessProofRoute,
+    AtlasApiUsageRoute.layer, // [Atlas] A32 : quotas d'API externes (Etsy)
+    AtlasGraphRoute.layer, // [Atlas] A35 : graphe des fichiers
+    AtlasModelScoresRoute.layer, // [Atlas] A38 : intelligence et prix des modèles
+    OptimusTregRoute.layer, // [Optimus] O1 : crédits et dépenses treg
     ServerHttp.layerAssetRoute,
     ServerHttp.layerAttachmentUploadRoute,
     GuestHttp.layer,

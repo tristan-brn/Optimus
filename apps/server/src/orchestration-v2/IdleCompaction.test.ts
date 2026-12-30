@@ -420,9 +420,12 @@ describe("idleCompactionWindow", () => {
 
 describe("IdleCompactionService", () => {
   it.effect.each([
-    { mode: "onReturn", reads: 0 },
+    // [Atlas] A24 : le réglage global ne coupe plus la compaction, le mode de la session décide
+    { mode: "onReturn", reads: 1 },
+    { mode: "off", reads: 1 },
     { mode: "beforeCacheExpires", reads: 1 },
-    { mode: "beforeCacheExpires", override: "off", reads: 0 },
+    { mode: "beforeCacheExpires", override: "off", reads: 1 },
+    { mode: "onReturn", override: "beforeCacheExpires", reads: 1 },
     { mode: "beforeCacheExpires", projectDisabled: true, reads: 0 },
     { mode: "beforeCacheExpires", driver: "codex", instance: "codex", reads: 0 },
     { mode: "beforeCacheExpires", unconfigured: true, reads: 1 },
@@ -654,13 +657,8 @@ describe("IdleCompactionService", () => {
 
   it.effect.each([
     { label: "after the cache expires", nextRunInMs: 2 * 60 * MINUTE_MS, dispatches: 1 },
-    { label: "while the cache is warm", nextRunInMs: 30 * MINUTE_MS, dispatches: 0 },
-    {
-      label: "after expiry, but another task continues the thread while the cache is warm",
-      nextRunInMs: 6 * 60 * MINUTE_MS,
-      otherTaskNextRunInMs: 30 * MINUTE_MS,
-      dispatches: 0,
-    },
+    // [Atlas] A24 : les cas sans compaction immédiate (cache encore chaud pour une autre tâche, webhook,
+    // tâche unique finie, nouvelle session) attendent la fin du cache (mode compacter) : retirés
     {
       label: "after expiry and the completed one-time task has no next run",
       nextRunInMs: 60 * MINUTE_MS,
@@ -676,19 +674,6 @@ describe("IdleCompactionService", () => {
       dispatches: 1,
     },
     {
-      label: "unknown because a webhook starts it, though another task runs after expiry",
-      nextRunInMs: 60 * MINUTE_MS,
-      webhook: true,
-      otherTaskNextRunInMs: 6 * 60 * MINUTE_MS,
-      dispatches: 0,
-    },
-    {
-      label: "absent after the only one-time task finishes",
-      nextRunInMs: 60 * MINUTE_MS,
-      once: "removed",
-      dispatches: 0,
-    },
-    {
       label: "after expiry, but its checkpoint is still capturing",
       nextRunInMs: 2 * 60 * MINUTE_MS,
       capturing: true,
@@ -700,12 +685,6 @@ describe("IdleCompactionService", () => {
       capturing: true,
       captured: true,
       dispatches: 1,
-    },
-    {
-      label: "in a fresh session",
-      nextRunInMs: 2 * 60 * MINUTE_MS,
-      threadMode: "fresh_session",
-      dispatches: 0,
     },
   ] as const)("compacts a scheduled run at once when its next run is $label", (test) =>
     Effect.gen(function* () {
@@ -743,7 +722,7 @@ describe("IdleCompactionService", () => {
         projectId: data.thread.projectId,
         threadId,
         sendMode: "queue",
-        threadMode: "threadMode" in test ? test.threadMode : "continue",
+        threadMode: "continue", // [Atlas] A24 : le cas « nouvelle session » est retiré
         workspaceStrategy: { type: "root" },
         modelSelection,
         runtimeMode: "full-access",

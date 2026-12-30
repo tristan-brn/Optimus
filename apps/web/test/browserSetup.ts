@@ -17,6 +17,8 @@ declare module "vite-plus/test/browser" {
 // Setup runs before those imports.
 localStorage.clear();
 sessionStorage.clear();
+// [Atlas] A16 : les tests de T3 portent sur sa barre latérale d'origine
+localStorage.setItem("atlas:sidebar-group-by", JSON.stringify("t3"));
 await Promise.all(
   (await indexedDB.databases()).map(
     ({ name }) =>

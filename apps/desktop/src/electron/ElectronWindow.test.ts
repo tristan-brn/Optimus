@@ -23,7 +23,10 @@ const {
 } = vi.hoisted(() => ({
   activateWindowsForegroundMock: vi.fn(),
   appFocusMock: vi.fn(),
-  browserWindowMock: vi.fn(function BrowserWindowMock() {}),
+  browserWindowMock: vi.fn(function BrowserWindowMock(this: object) {
+    // [Atlas] A22 : lu par le correcteur à la création de chaque fenêtre
+    Object.assign(this, { webContents: { session: { availableSpellCheckerLanguages: [] } } });
+  }),
   foregroundWindowMock: vi.fn<() => bigint>(),
   getAllWindowsMock: vi.fn(),
   getFocusedWindowMock: vi.fn(),

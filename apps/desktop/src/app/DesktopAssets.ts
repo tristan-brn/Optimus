@@ -68,7 +68,7 @@ const sourceTreeIconFileNames = {
     universalPng: "blueprint-universal-1024.png",
   },
   prod: {
-    ico: "t3-black-windows.ico",
+    ico: "optimus.ico", // [Atlas] A21 : icône d'Optimus
     macPng: "black-macos-1024.png",
     universalPng: "black-universal-1024.png",
   },

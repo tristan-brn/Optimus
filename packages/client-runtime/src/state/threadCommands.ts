@@ -66,6 +66,7 @@ import {
   reorderPinnedThread,
   reorderActiveThread,
   setThreadAutoSettle,
+  setThreadTag, // [Atlas] A24
   settleThread,
   snoozeThread,
   startThreadTurn,
@@ -336,6 +337,8 @@ export function createThreadEnvironmentAtoms<R, E>(
     pin: threadCommand("pin", pinThread),
     unpin: threadCommand("unpin", unpinThread),
     reorderPin: threadCommand("reorder-pin", reorderPinnedThread),
+    // [Atlas] A24 : mode du cache par session
+    setTag: threadCommand("set-tag", setThreadTag),
     setAutoSettle: threadCommand("set-auto-settle", setThreadAutoSettle),
     reorderActive: threadCommand("reorder-active", reorderActiveThread),
     visit: threadCommand("visit", visitThread),
