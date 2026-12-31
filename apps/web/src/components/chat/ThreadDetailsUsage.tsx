@@ -24,6 +24,7 @@ import { msg, part, plural, useGT, useMessages } from "gt-react";
 import { ChevronDownIcon, TrendingUpIcon } from "lucide-react";
 import { useRef, useState, type ReactNode, type RefObject } from "react";
 
+import { OptimusLimitBar } from "../../atlas/limitBars/OptimusLimitBar"; // [Optimus] O3
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { useClientSettings, usePrimarySettings } from "../../hooks/useSettings";
 import { useNowMinute } from "../../hooks/useNowMinute";
@@ -200,7 +201,7 @@ export function ThreadDetailsUsage({
           return (
             <Collapsible
               key={key}
-              open={!(collapsed[key] ?? Boolean(weekly))}
+              open={!(collapsed[key] ?? false)} // [Optimus] O3 : ouvert par défaut, barres visibles
               onOpenChange={(open) =>
                 setCollapsed((current) => ({ ...collapsedGroups(current), [key]: !open }))
               }
@@ -247,8 +248,13 @@ export function ThreadDetailsUsage({
                     )}
                   >
                     {summary.map(({ key, reading: { window, displayed, tone } }) => (
-                      <span key={key} className={limitValueColor(tone)}>
+                      <span
+                        key={key}
+                        className={cn("flex items-center gap-1.5", limitValueColor(tone))}
+                      >
                         {!weekly && <span className="sr-only">{window.label} </span>}
+                        {/* [Optimus] O3 */}
+                        <OptimusLimitBar percent={displayed} tone={tone} />
                         {displayed}%
                       </span>
                     ))}
@@ -271,7 +277,8 @@ export function ThreadDetailsUsage({
                 </span>
               </CollapsibleTrigger>
               <CollapsiblePanel>
-                <div className="mx-px flex flex-wrap gap-x-3 gap-y-1 px-2.5 pt-0.5">
+                {/* [Optimus] O3 */}
+                <div className="mx-px grid grid-cols-[auto_minmax(3rem,1fr)_auto] gap-x-3 gap-y-1 pt-0.5">
                   {limits.flatMap(({ key, reading }) => {
                     const { weeklyMembers } = reading;
                     const props = { anchor: limitsRef, now, showUsed, accountLabel };
@@ -536,7 +543,31 @@ function LimitRow({
       ? gt`${{ label: window.label }}: ${{ left }}% left across ${{ accounts }} accounts`
       : gt`${{ label: window.label }}: ${{ left }}% left`;
   const ariaValue = showUsed ? gt`${{ used: displayed }}% used` : gt`${{ left }}% left`;
-  const wide = member !== undefined || window.label.length > 9 || window.label.includes("·");
+  // [Optimus] O3 : une barre par limite, comme le contexte ; les comptes groupés gardent la tuile de T3
+  if (member === undefined) {
+    return (
+      <UsageRow
+        label={window.label}
+        fill={displayed}
+        tone={tone}
+        tick={tick}
+        value={`${displayed}%`}
+        ariaValue={ariaValue}
+        description={details}
+        tooltip={
+          <>
+            <span className="text-foreground">{title}</span>
+            {details.map((detail) => (
+              <span key={detail} className="text-muted-foreground">
+                {detail}
+              </span>
+            ))}
+          </>
+        }
+        opensUsage
+      />
+    );
+  }
   return (
     <Tooltip>
       <TooltipTrigger
@@ -552,7 +583,7 @@ function LimitRow({
             ].join(". ")}
             className={cn(
               "relative isolate flex min-h-8 min-w-[min(7rem,100%)] grow items-center justify-between gap-1 rounded-md px-2 py-1 text-foreground/80 outline-none hover:text-foreground hover:bg-black/[0.035] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:bg-black/[0.06] data-popup-open:bg-black/[0.035] dark:hover:bg-white/[0.08] dark:active:bg-white/[0.12] dark:data-popup-open:bg-white/[0.08]",
-              wide ? "basis-full" : "basis-[45%]",
+              "col-span-3",
             )}
           />
         }
