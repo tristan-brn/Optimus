@@ -2,6 +2,8 @@
 
 Ce dépôt est **Optimus**, un fork personnel et non officiel de [T3 Code](https://github.com/pingdotgg/t3code). Ses premières fonctions viennent d'[Atlas](https://github.com/louismistral/Atlas), le fork de Louis, sans son globe des commandes (A36). Ce fichier liste tout ce qu'Optimus change, pour pouvoir reprendre chaque version de T3 sans rien perdre.
 
+Les tâches, décisions et idées sur Optimus sont dans `Documents\00 - IA System\Systèmes\Optimus`.
+
 ## Ajouter ou changer une fonction
 
 1. **T3 le fait-il déjà ?** Chercher dans `docs/user/` et dans les réglages. Si oui, utiliser sa version et ne rien coder.
