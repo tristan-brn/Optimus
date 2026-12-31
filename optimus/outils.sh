@@ -8,9 +8,10 @@ notre_bin=$(cygpath -u "$(git rev-parse --absolute-git-dir)")/optimus-bin
 mkdir -p "$notre_bin"
 printf '#!/bin/sh\nexec "%s" "$@"\n' "$npx_bin/../node/bin/node.exe" >"$notre_bin/node"
 export PATH="$notre_bin:$npx_bin:$PATH"
-# Sans l'app mobile ni le site de T3, que nous ne compilons pas.
+# Sans l'app mobile ni le site de T3, que nous ne compilons pas. Si le dossier a été déplacé, pnpm refait node_modules :
+# sans question, sinon la fenêtre attendrait une réponse.
 installer() {
-  pnpm install --frozen-lockfile --reporter=append-only --filter @t3tools/monorepo --filter @t3tools/desktop... \
+  pnpm install --frozen-lockfile --config.confirmModulesPurge=false --reporter=append-only --filter @t3tools/monorepo --filter @t3tools/desktop... \
     --filter t3... --filter @t3tools/web... --filter @t3tools/scripts... --filter @t3tools/task-cache... \
     --filter @t3tools/oxlint-plugin-t3code...
 }

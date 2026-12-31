@@ -80,6 +80,11 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "L'installation des dépendances a échoué." }
     Set-Content "$git\optimus-installe" $lock
   }
+  # Une installation neuve ne télécharge pas Electron, et l'app ne s'ouvre pas sans lui.
+  if (-not (Test-Path "$desktop\node_modules\electron\dist\electron.exe")) {
+    & $bash -c '. optimus/outils.sh && cd apps/desktop && pnpm run ensure:electron'
+    if ($LASTEXITCODE -ne 0) { throw "L'installation d'Electron a échoué." }
+  }
   & $bash -c '. optimus/outils.sh && pnpm exec vp run build:desktop'
   if ($LASTEXITCODE -ne 0) { throw 'La compilation a échoué.' }
 
