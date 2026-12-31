@@ -41,12 +41,9 @@ it("lit tous les niveaux, sans les dossiers techniques ni une jonction qui boucl
 });
 
 it("suit une fois un dossier relié qui est ailleurs, pas un endroit du second brain", async () => {
-  await using brain = await folderWith([
-    "00 - Second Brain/Projet/a.md",
-    "00 - Second Brain/Autre/b.md",
-  ]);
+  await using brain = await folderWith(["00 - IA System/Projet/a.md", "00 - IA System/Autre/b.md"]);
   await using cloud = await folderWith(["annonce/published.md"]);
-  const project = NodePath.join(brain.root, "00 - Second Brain", "Projet");
+  const project = NodePath.join(brain.root, "00 - IA System", "Projet");
   const link = (target: string, ...name: ReadonlyArray<string>) =>
     NodeFSP.symlink(target, NodePath.join(...name), "junction");
   await link(cloud.root, project, "produits");
@@ -86,7 +83,7 @@ it("de `.claude`, montre ce qui est à Louis, et une mémoire par projet", async
     "Users/x/.claude/projects/C--Users-x-Projet/memory/MEMORY.md",
     "Users/x/.claude/projects/C--Users-x-Projet/session.jsonl",
     "Users/x/.claude/projects/C--Users-x-Vide/session.jsonl",
-    "Users/x/Documents/00 - Second Brain/Domaine/Projet/a.md",
+    "Users/x/Documents/00 - IA System/Domaine/Projet/a.md",
   ]);
   const home = NodePath.join(folder.root, "Users", "x");
   const claude = NodePath.join(home, ".claude");
@@ -105,7 +102,7 @@ it("de `.claude`, montre ce qui est à Louis, et une mémoire par projet", async
   const project = await scanFolder(NodePath.join(claude, "projects", "C--Users-x-Projet"));
   expect(project.tree.slice(1)).toEqual([[["memory", [], ["MEMORY.md"]]], []]);
 
-  const brain = NodePath.join(home, "Documents", "00 - Second Brain");
+  const brain = NodePath.join(home, "Documents", "00 - IA System");
   const roots = await listRoots(claude, home);
   expect(roots.map(({ path }) => path)).toEqual([brain, claude]);
   expect(roots[0]!.tree[1]).toEqual([["Domaine", [["Projet", [], []]], []]]);
@@ -122,13 +119,13 @@ it("laisse enregistrer une note déjà là d'un dossier mère, et rien d'autre",
     "Users/x/.claude/CLAUDE.md",
     "Users/x/.claude/settings.json",
     "Users/x/.claude/hooks/lance.py",
-    "Users/x/Documents/00 - Second Brain/Domaine/CLAUDE.md",
+    "Users/x/Documents/00 - IA System/Domaine/CLAUDE.md",
     "Users/x/Documents/ailleurs.md",
     "Users/y/.claude/CLAUDE.md",
   ]);
   const home = NodePath.join(folder.root, "Users", "x");
   const claude = NodePath.join(home, ".claude");
-  const brain = NodePath.join(home, "Documents", "00 - Second Brain");
+  const brain = NodePath.join(home, "Documents", "00 - IA System");
   await NodeFSP.symlink(
     NodePath.join(home, "Documents"),
     NodePath.join(claude, "sortie"),

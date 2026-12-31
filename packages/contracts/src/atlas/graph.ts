@@ -62,8 +62,8 @@ export function graphTokens(text: string): number {
   }
   return Math.round(letters * 0.285 + marks * 1.17 + accents * 2.53);
 }
-/** Le dossier de travail de Louis ; un lien vers un autre projet part de lui. */
-export const GRAPH_SECOND_BRAIN = "00 - Second Brain";
+/** [Optimus] O5 : le dossier de travail de Tristan, dans Documents ; un lien vers un autre projet part de lui. */
+export const GRAPH_SECOND_BRAIN = "00 - IA System";
 const SECOND_BRAIN = new RegExp(`^.*?/${GRAPH_SECOND_BRAIN}(?=/|$)`);
 const CLAUDE_HOME = /^.*?\/(?:Users|home)\/[^/]+\/\.claude(?=\/|$)/;
 /**

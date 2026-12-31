@@ -180,7 +180,7 @@ export const fullPath = (folder: string, path: string) =>
   isElsewhere(path) ? slashed(path) : path === "" ? slashed(folder) : `${slashed(folder)}/${path}`;
 /**
  * Le nom d'un dossier à l'écran. Claude nomme une mémoire d'après le chemin de son projet, tirets compris :
- * `C--Users-x-Documents-00---Second-Brain-Domaine-Projet/memory` devient `Domaine Projet`.
+ * `C--Users-x-Documents-00---IA-System-Domaine-Projet/memory` devient `Domaine Projet`.
  */
 const BRAIN_IN_MEMORY = `${GRAPH_SECOND_BRAIN.replaceAll(" ", "-")}-`;
 export function folderTitle(path: string) {

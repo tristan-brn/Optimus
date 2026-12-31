@@ -246,7 +246,7 @@ it("un nœud qui reste glisse, un nouveau sort de son dossier, un nœud en trop 
 });
 
 it("remonte jusqu'au second brain, ou ailleurs jusqu'au dossier d'un projet, et pas plus haut", () => {
-  const brain = "C:\\Users\\l\\Documents\\00 - Second Brain";
+  const brain = "C:\\Users\\l\\Documents\\00 - IA System";
   expect(parentFolder(`${brain}\\Systems\\AI System`, [])).toBe(`${brain}\\Systems`);
   expect(parentFolder(`${brain}\\Systems\\`, [])).toBe(brain);
   expect(parentFolder(brain, [])).toBeNull();
@@ -276,7 +276,7 @@ it("remonte jusqu'au second brain, ou ailleurs jusqu'au dossier d'un projet, et 
 });
 
 it("choisit le dossier où montrer un fichier du chat : la session, son projet, ou le sien", () => {
-  const brain = "C:\\Users\\l\\00 - Second Brain";
+  const brain = "C:\\Users\\l\\00 - IA System";
   const project = `${brain}\\Systems\\AI System`;
   const show = (path: string, session = "") =>
     folderToShow(path, session, ["D:\\", "D:\\jeu", `${brain}\\Systems`]);
@@ -1163,7 +1163,7 @@ it("la roue : dedans et dehors séparés, avec ce que les fichiers n'expliquent 
 });
 
 it("nomme une mémoire d'après son projet", () => {
-  expect(folderTitle("C--Users-x-Documents-00---Second-Brain-Domaine-Projet/memory")).toBe(
+  expect(folderTitle("C--Users-x-Documents-00---IA-System-Domaine-Projet/memory")).toBe(
     "Domaine Projet",
   );
   expect(folderTitle("a/projects/C--Users-x-Autre-Projet/memory")).toBe("Autre Projet");

@@ -69,18 +69,18 @@ it("lit ce qui est écrit comme un lien, et Notion, mais rien entre accents grav
 
 it("cherche depuis le dossier du fichier, puis en remontant, puis par le nom quand il est seul", async () => {
   await using folder = await folderWith({
-    "00 - Second Brain/B/autre.md": "",
-    "00 - Second Brain/A/01/note.md":
+    "00 - IA System/B/autre.md": "",
+    "00 - IA System/A/01/note.md":
       "[[02/x.md]] [[../02/y.md]] [[B/autre.md]] [[seul.md]] [[double.md]] [[ailleurs/nulle-part]] [[A/z.md]]",
-    "00 - Second Brain/A/02/x.md": "[[x.md]]",
-    "00 - Second Brain/A/02/y.md": "",
-    "00 - Second Brain/A/z.md": "",
-    "00 - Second Brain/A/zone/seul.md": "",
-    "00 - Second Brain/A/zone/double.md": "",
-    "00 - Second Brain/A/03/double.md": "",
+    "00 - IA System/A/02/x.md": "[[x.md]]",
+    "00 - IA System/A/02/y.md": "",
+    "00 - IA System/A/z.md": "",
+    "00 - IA System/A/zone/seul.md": "",
+    "00 - IA System/A/zone/double.md": "",
+    "00 - IA System/A/03/double.md": "",
   });
-  const project = NodePath.join(folder.root, "00 - Second Brain", "A");
-  const outside = `${folder.root.replaceAll("\\", "/")}/00 - Second Brain/B/autre.md`;
+  const project = NodePath.join(folder.root, "00 - IA System", "A");
+  const outside = `${folder.root.replaceAll("\\", "/")}/00 - IA System/B/autre.md`;
   expect(await linksOf(project)).toEqual({
     links: ["02/x.md", "02/y.md", outside, "z.md", "zone/seul.md"]
       .map((to) => `01/note.md > ${to}`)
@@ -94,12 +94,12 @@ it("cherche depuis le dossier du fichier, puis en remontant, puis par le nom qua
 it("hors du dossier, suit les liens deux pas, d'un dossier mère à l'autre et nulle part ailleurs", async () => {
   const claude = "Users/x/.claude";
   await using folder = await folderWith({
-    "00 - Second Brain/A/01/TASKS.md": "",
-    "00 - Second Brain/A/loin/dedans.md": "[[loin/encore.md]]",
-    "00 - Second Brain/A/loin/encore.md": "",
-    "00 - Second Brain/B/CLAUDE.md": "[[B/trop-loin.md]] [[A/CLAUDE.md]]",
-    "00 - Second Brain/B/trop-loin.md": "",
-    "00 - Second Brain/C/CLAUDE.md": "[[B/CLAUDE.md]]",
+    "00 - IA System/A/01/TASKS.md": "",
+    "00 - IA System/A/loin/dedans.md": "[[loin/encore.md]]",
+    "00 - IA System/A/loin/encore.md": "",
+    "00 - IA System/B/CLAUDE.md": "[[B/trop-loin.md]] [[A/CLAUDE.md]]",
+    "00 - IA System/B/trop-loin.md": "",
+    "00 - IA System/C/CLAUDE.md": "[[B/CLAUDE.md]]",
     [`${claude}/CLAUDE.md`]: "",
     [`${claude}/projects/C--A/memory/MEMORY.md`]: "- [Une](une.md)",
     [`${claude}/projects/C--A/memory/une.md`]: "[[deux]] [[01/TASKS.md]] [[MEMORY]]",
@@ -107,10 +107,10 @@ it("hors du dossier, suit les liens deux pas, d'un dossier mère à l'autre et n
     "ailleurs/x.md": "",
   });
   const root = folder.root.replaceAll("\\", "/");
-  const brain = `${root}/00 - Second Brain`;
+  const brain = `${root}/00 - IA System`;
   const write = (path: string, text: string) => NodeFSP.writeFile(`${root}/${path}`, text);
   await write(
-    "00 - Second Brain/A/CLAUDE.md",
+    "00 - IA System/A/CLAUDE.md",
     [
       "[[loin/dedans.md]]",
       `[[${root}/${claude}/CLAUDE.md]]`,
@@ -123,7 +123,7 @@ it("hors du dossier, suit les liens deux pas, d'un dossier mère à l'autre et n
   const short = (link: string) =>
     link
       .replaceAll(`${root}/`, "")
-      .replaceAll("00 - Second Brain/", "")
+      .replaceAll("00 - IA System/", "")
       .replaceAll(`${claude}/projects/C--A/`, "")
       .replaceAll(claude, "general");
   expect(broken).toBe(0);
@@ -145,27 +145,25 @@ it("hors du dossier, suit les liens deux pas, d'un dossier mère à l'autre et n
 
 it("trouve où mène un lien cliqué, comme le graphe", async () => {
   await using folder = await folderWith({
-    "00 - Second Brain/A/01 - Action/TASKS.md": "",
-    "00 - Second Brain/A/etsy/notes/n.md": "",
-    "00 - Second Brain/B/seul.md": "",
+    "00 - IA System/A/01 - Action/TASKS.md": "",
+    "00 - IA System/A/etsy/notes/n.md": "",
+    "00 - IA System/B/seul.md": "",
     "projet/docs/a.md": "",
   });
   const root = folder.root.replaceAll("\\", "/");
   const from = async (path: string, target: string) =>
     (await findLinked(NodePath.join(folder.root, path), target))?.replace(`${root}/`, "");
-  const notes = "00 - Second Brain/A/etsy/notes";
-  expect(await from(notes, "01 - Action/TASKS.md")).toBe(
-    "00 - Second Brain/A/01 - Action/TASKS.md",
-  );
-  expect(await from(notes, "B/seul")).toBe("00 - Second Brain/B/seul.md");
-  expect(await from(notes, "seul")).toBe("00 - Second Brain/B/seul.md");
+  const notes = "00 - IA System/A/etsy/notes";
+  expect(await from(notes, "01 - Action/TASKS.md")).toBe("00 - IA System/A/01 - Action/TASKS.md");
+  expect(await from(notes, "B/seul")).toBe("00 - IA System/B/seul.md");
+  expect(await from(notes, "seul")).toBe("00 - IA System/B/seul.md");
   expect(await from(notes, "../notes/n.md")).toBe(`${notes}/n.md`);
   expect(await from(notes, `${root}/projet/docs/a.md`)).toBe("projet/docs/a.md");
   expect(await from("projet/docs", "docs/a.md")).toBe("projet/docs/a.md");
   // Une mémoire qui cite le projet : le chemin part du dossier d'où on la lit.
   expect(await from("projet/docs", "B/seul.md")).toBeUndefined();
-  expect(await findLinked(`${root}/projet/docs`, "B/seul.md", `${root}/00 - Second Brain`)).toBe(
-    `${root}/00 - Second Brain/B/seul.md`,
+  expect(await findLinked(`${root}/projet/docs`, "B/seul.md", `${root}/00 - IA System`)).toBe(
+    `${root}/00 - IA System/B/seul.md`,
   );
   expect(await from(notes, "absent.md")).toBeUndefined();
   expect(await findLinked(folder.root, "\\\\serveur\\partage\\x.md")).toBeNull();
