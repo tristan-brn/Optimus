@@ -2,6 +2,8 @@
 # dans une fenêtre visible. Une compilation ratée remet et ouvre la version d'avant.
 param([switch]$Compiler)
 $ErrorActionPreference = 'Stop'
+# Sans ça, PowerShell lit mal les accents des chemins que git renvoie.
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
 $racine = Split-Path $PSScriptRoot -Parent
 Set-Location $racine
 $desktop = "$racine\apps\desktop"
