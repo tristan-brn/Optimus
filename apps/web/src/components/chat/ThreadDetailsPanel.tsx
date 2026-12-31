@@ -54,6 +54,7 @@ import {
   THREAD_DETAILS_PANEL_LABEL_CLASS,
 } from "./threadDetailsPanelStyles";
 import { Menu, MenuPopup } from "../ui/menu";
+import { OptimusNotes, OptimusNotesRow } from "../../atlas/notes/OptimusNotes"; // [Optimus] O4
 
 interface ThreadDetailsPanelProps extends Pick<
   ComponentProps<typeof ThreadDetailsCard>,
@@ -179,6 +180,14 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
       threadRef={{ environmentId: props.environmentId, threadId: props.threadId }}
       anchor={props.anchor}
       handle={props.handle}
+      // [Optimus] O4
+      below={
+        <OptimusNotes
+          sessionId={`${props.environmentId}:${props.threadId}`}
+          projectId={`${props.environmentId}:${props.projectId}`}
+          projectName={props.activeProjectName}
+        />
+      }
       contentKey={`${order.join()}:${THREAD_DETAILS_ITEMS.filter((item) => visible[item.id])
         .map((item) => item.id)
         .join()}:${showChanges}`}
@@ -383,6 +392,9 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
                 </ThreadDetailsControl>
               </div>
             </div>
+
+            {/* [Optimus] O4 */}
+            <OptimusNotesRow />
 
             <Menu
               open={menuPosition !== null}

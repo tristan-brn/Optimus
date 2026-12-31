@@ -55,6 +55,7 @@ export function ThreadDetailsCard({
   handle,
   contentKey,
   onContextMenu,
+  below,
   children,
 }: {
   threadRef: ScopedThreadRef;
@@ -63,6 +64,8 @@ export function ThreadDetailsCard({
   /** Changes when the set of rendered items changes, so cached heights are measured again. */
   contentKey: string;
   onContextMenu?: MouseEventHandler<HTMLDivElement>;
+  /** [Optimus] O4 : une seconde fiche, sous celle-ci, dans la même hauteur. */
+  below?: ReactNode;
   children: (density: "full" | "compact" | "essential") => ReactNode;
 }) {
   const gt = useGT();
@@ -167,6 +170,20 @@ export function ThreadDetailsCard({
       </ScrollArea>
     </div>
   );
+  // [Optimus] O4
+  const cards = (
+    <div
+      className={cn(
+        "flex flex-col gap-2",
+        mode === "popover" &&
+          "max-h-[min(calc(100dvh-6.5rem),calc(var(--available-height,100dvh)-1rem))]",
+      )}
+      style={placement ? { maxHeight: height } : undefined}
+    >
+      {card}
+      {below}
+    </div>
+  );
   return (
     <Popover
       handle={handle}
@@ -214,7 +231,7 @@ export function ThreadDetailsCard({
           data-density={density}
           data-thread-details-panel="inline"
         >
-          {card}
+          {cards}
         </aside>
       ) : null}
       {/* Rendered in both modes: base-ui keeps a popup that unmounts mid-open
@@ -240,7 +257,7 @@ export function ThreadDetailsCard({
       >
         {mode === "popover" ? (
           <div data-density={density} data-thread-details-panel="popover">
-            {card}
+            {cards}
           </div>
         ) : null}
       </PopoverPopup>

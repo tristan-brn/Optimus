@@ -282,6 +282,7 @@ import * as AtlasSessionSync from "./atlas/sessionSync/sessionSync.ts"; // [Atla
 import * as AtlasApiUsageRoute from "./atlas/apiUsage/route.ts"; // [Atlas] A32
 import * as AtlasGraphRoute from "./atlas/graph/route.ts"; // [Atlas] A35
 import * as AtlasModelScoresRoute from "./atlas/modelScores/route.ts"; // [Atlas] A38
+import * as OptimusNotesRoute from "./atlas/notes/route.ts"; // [Optimus] O4
 import * as OptimusTregRoute from "./atlas/treg/route.ts"; // [Optimus] O1
 import * as ThreadPullRequestService from "./orchestration-v2/ThreadPullRequestService.ts";
 import * as ThreadIssueService from "./orchestration-v2/ThreadIssueService.ts";
@@ -1066,6 +1067,7 @@ const layerMakeRoutes = Layer.mergeAll(
     AtlasApiUsageRoute.layer, // [Atlas] A32 : quotas d'API externes (Etsy)
     AtlasGraphRoute.layer, // [Atlas] A35 : graphe des fichiers
     AtlasModelScoresRoute.layer, // [Atlas] A38 : intelligence et prix des modèles
+    OptimusNotesRoute.layer, // [Optimus] O4 : bloc-notes
     OptimusTregRoute.layer, // [Optimus] O1 : crédits et dépenses treg
     ServerHttp.layerAssetRoute,
     ServerHttp.layerAttachmentUploadRoute,
