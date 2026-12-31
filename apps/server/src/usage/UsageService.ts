@@ -71,6 +71,13 @@ import {
   type RateTable,
   sameRateTable,
 } from "./usagePricing.ts";
+// [Optimus] O2
+import {
+  AccountSessions,
+  readAccountTurns,
+  usageAccounts,
+  withAccount,
+} from "../atlas/usageAccounts.ts";
 import { piLaunchSessionDir } from "@t3tools/provider-pi/server/usage";
 import {
   DESKTOP_HOST_SCOPE_ENV,
@@ -2291,6 +2298,7 @@ export const make = Effect.gen(function* () {
       providerRateModels.get(provider)?.(model);
 
     const t3SessionOptions = yield* readT3Sessions;
+    const accounts = usageAccounts(yield* readAccountTurns(sql).pipe(readOnly)); // [Optimus] O2
     const aggregator = new UsageAggregator({
       timeZone: input.timeZone,
       sinceDay: input.sinceDay,
@@ -2456,6 +2464,7 @@ export const make = Effect.gen(function* () {
       // Distinct per source. Buckets carry per-cell session counts, but a
       // session spans days and models, so clients total this figure instead.
       const sessionIds = new Set<string>();
+      const accountSessions = new AccountSessions(); // [Optimus] O2
       let counted = false;
       let previousClaude: readonly UsageRecord[] = [];
 
@@ -2465,6 +2474,7 @@ export const make = Effect.gen(function* () {
           isDaily &&
           cached !== undefined &&
           isIsolatedCachedFile(cached) &&
+          !getFileMeta(cached).sessionIds.some(accounts.has) && // [Optimus] O2
           !duplicateCachedFiles.has(cached) &&
           (externalCollisions.size === 0 ||
             !getFileMeta(cached).uniqueDedupeKeys.some((key) => externalCollisions.has(key))) &&
@@ -2493,7 +2503,10 @@ export const make = Effect.gen(function* () {
           for (const bucket of rollup.buckets) {
             if (aggregator.addPreAggregated(bucket, dir)) {
               counted = true;
-              for (const sessionId of bucket.sessionIds) sessionIds.add(sessionId);
+              for (const sessionId of bucket.sessionIds) {
+                sessionIds.add(sessionId);
+                accountSessions.add("", sessionId); // [Optimus] O2
+              }
             }
           }
           continue;
@@ -2545,9 +2558,13 @@ export const make = Effect.gen(function* () {
             usageRecord = { ...record, dedupeKey: key + ":" + occurrence };
           }
           const sessionId = file.cached?.sessionId ?? record.sessionId;
-          if (aggregator.add(usageRecord, dir, sessionId)) {
+          const accountId = accounts.at(sessionId, record.timestampMs); // [Optimus] O2
+          if (aggregator.add(usageRecord, withAccount(dir, accountId), sessionId)) {
             counted = true;
-            if (sessionId.length > 0) sessionIds.add(sessionId);
+            if (sessionId.length > 0) {
+              sessionIds.add(sessionId);
+              accountSessions.add(accountId, sessionId); // [Optimus] O2
+            }
           }
         }
         if (provider === "claude") previousClaude = records;
@@ -2575,6 +2592,7 @@ export const make = Effect.gen(function* () {
         skippedFiles,
         malformedRecords,
         distinctSessions: sessionIds.size,
+        ...accountSessions.counts(), // [Optimus] O2
         message:
           malformedRecords > 0
             ? [sourceMessage, formatMalformedUsageWarning(malformedRecords)]

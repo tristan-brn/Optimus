@@ -26,6 +26,7 @@ export function useUsageAccount(view: UsageView, hiddenProviders: ReadonlySet<Us
   const accounts: Account[] = [...presentations].flatMap(([environmentId, { serverConfig }]) =>
     Object.entries(serverConfig?.settings.providerInstances ?? {}).map(([id, instance]) => ({
       environmentId,
+      id,
       driver: instance.driver,
       name: instance.displayName ?? id,
       homePath: homePathOf(instance.config),

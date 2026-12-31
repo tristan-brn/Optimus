@@ -67,8 +67,9 @@ const usage = (paths: readonly string[]) => [
     },
   },
 ];
-const account = (name: string, homePath: string): Account => ({
+const account = (name: string, homePath: string, id = name): Account => ({
   environmentId,
+  id,
   driver: "claudeAgent",
   name,
   homePath,
@@ -94,6 +95,29 @@ it("ne propose aucun choix pour un seul compte, et nomme un dossier inconnu", ()
     ".claude-pro/projects",
     "Perso",
   ]);
+});
+
+it("sépare deux comptes qui partagent le même dossier", () => {
+  const [environment] = usage([PERSO]);
+  const shared = [
+    {
+      ...environment!,
+      summary: {
+        ...environment!.summary,
+        sources: [{ ...source(PERSO), distinctSessions: 3, accountSessions: { "": 2, pro: 1 } }],
+        buckets: [bucket(PERSO, 30, 100), { ...bucket(PERSO, 10, 300), accountId: "pro" }],
+      },
+    },
+  ];
+  // Le compte par défaut récupère ce que T3 n'a pas lancé, même s'il n'est pas le premier.
+  const both = [account("Pro", "", "pro"), account("Perso", "", "claudeAgent")];
+  expect(accountChoices(shared, both)).toEqual(["Perso", "Pro"]);
+  const totals = (name: string) => {
+    const { costUsd, sessions } = mergeAnsweredUsage(onlyAccount(shared, both, name));
+    return { costUsd, sessions };
+  };
+  expect(totals("Perso")).toEqual({ costUsd: 30, sessions: 2 });
+  expect(totals("Pro")).toEqual({ costUsd: 10, sessions: 1 });
 });
 
 it("reste branché dans la page Utilisation", () => {

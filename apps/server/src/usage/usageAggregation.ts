@@ -11,6 +11,7 @@ import type {
 
 import { EMPTY_TOTALS, type UsageRecord } from "@t3tools/provider-core/server/usage";
 import { formatUsageDay } from "@t3tools/shared/usageFormat";
+import { splitAccount } from "../atlas/usageAccounts.ts"; // [Optimus] O2
 import { lookupRate, priceUsageWithCacheSavings, type RateTable } from "./usagePricing.ts";
 
 function makeDayFormatter(timeZone: string): (timestampMs: number) => string | null {
@@ -714,7 +715,7 @@ export class UsageAggregator {
         ...(hourStart === "" ? {} : { hourStart }),
         provider: provider as UsageBucket["provider"],
         model,
-        ...(sourcePath === "" ? {} : { sourcePath }),
+        ...splitAccount(sourcePath), // [Optimus] O2
         totals: { ...bucket.totals },
         costUsd: bucket.costUsd,
         ...(t3CostUsd === 0 ? {} : { t3CostUsd }),

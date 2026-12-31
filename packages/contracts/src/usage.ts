@@ -63,6 +63,8 @@ export const UsageBucket = Schema.Struct({
   provider: UsageProviderKind,
   model: TrimmedNonEmptyString,
   sourcePath: Schema.optional(NonBlankString),
+  /** [Optimus] O2: provider instance that ran it, when several accounts share the directory. */
+  accountId: Schema.optional(NonBlankString),
   totals: UsageTokenTotals,
   costUsd: Schema.Number,
   /** The part of `costUsd` from sessions T3 Code is known to have run. Absent when there is none. */
@@ -110,6 +112,8 @@ export const UsageSource = Schema.Struct({
   malformedRecords: NonNegativeInt,
   /** Total this count; bucket counts double-count sessions spanning days or models. */
   distinctSessions: NonNegativeInt,
+  /** [Optimus] O2: distinct sessions per account; "" holds those no known account ran. */
+  accountSessions: Schema.optional(Schema.Record(Schema.String, NonNegativeInt)),
   message: Schema.NullOr(TrimmedNonEmptyString),
   /** Cached response during refresh; repeat with awaitRefresh for fresh data. */
   refreshing: Schema.optionalKey(Schema.Literal(true)),
