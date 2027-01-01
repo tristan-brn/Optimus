@@ -55,6 +55,7 @@ import {
 } from "./threadDetailsPanelStyles";
 import { Menu, MenuPopup } from "../ui/menu";
 import { OptimusNotes, OptimusNotesRow } from "../../atlas/notes/OptimusNotes"; // [Optimus] O4
+import { OptimusSkills } from "../../atlas/skills/OptimusSkills"; // [Optimus] O6
 
 interface ThreadDetailsPanelProps extends Pick<
   ComponentProps<typeof ThreadDetailsCard>,
@@ -393,6 +394,8 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
               </div>
             </div>
 
+            {/* [Optimus] O6 */}
+            <OptimusSkills thread={activeThreadRef} />
             {/* [Optimus] O4 */}
             <OptimusNotesRow />
 

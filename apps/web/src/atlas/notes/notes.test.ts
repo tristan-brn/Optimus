@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 
 import card from "../../components/chat/ThreadDetailsCard.tsx?raw";
 import panel from "../../components/chat/ThreadDetailsPanel.tsx?raw";
+import editor from "../../components/ComposerPromptEditorTiptap.tsx?raw";
 
 import { createNotes, noteKey, type NoteRef } from "./notes";
 
@@ -61,4 +62,8 @@ it("reste branché dans le panneau de détails", () => {
   expect(panel).toContain("<OptimusNotesRow");
   expect(panel).toContain("<OptimusNotes\n");
   expect(card).toContain("{below}");
+});
+
+it("écrit avec l'éditeur des messages, sans être pris pour lui : Ctrl + Entrée enverrait le message", () => {
+  expect(editor).toContain('"data-testid": props.testId ?? "composer-editor"');
 });

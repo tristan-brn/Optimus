@@ -15,10 +15,41 @@ function Start-Optimus {
 function Test-Ouvert {
   [bool](Get-Process electron -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$racine\*" })
 }
-function Read-Repere($nom) { if (Test-Path "$git\$nom") { (Get-Content "$git\$nom" -Raw).Trim() } }
+function Read-Repere($nom) { if (Test-Path "$git\$nom") { "$(Get-Content "$git\$nom" -Raw)".Trim() } }
 function Copy-Dossier($de, $vers) {
   robocopy $de $vers /MIR /MT:8 /NFL /NDL /NJH /NJS /NP | Out-Null
   if ($LASTEXITCODE -ge 8) { throw "Copie impossible : $de" }
+}
+# Lance une commande bash et dessine sa barre ; ses messages vont dans un journal. La barre avance selon la durée de la
+# dernière fois, et se recale quand le journal montre une étape : son repère, la part déjà faite, son nom.
+function Invoke-Etape($nom, $titre, $commande, $secondes, $etapes, $echec) {
+  $env:OPTIMUS_JOURNAL = "$git\optimus-$nom.log"
+  Set-Content $env:OPTIMUS_JOURNAL ''
+  $duree = Read-Repere "optimus-duree-$nom"
+  if ($duree) { $secondes = [int]$duree }
+  $chrono = [Diagnostics.Stopwatch]::StartNew()
+  $travail = Start-Process $bash "-c `"exec >\`"`$OPTIMUS_JOURNAL\`" 2>&1; . optimus/outils.sh && $commande`"" -NoNewWindow -PassThru
+  # Sans cette lecture, PowerShell ne donne pas le code de sortie.
+  $null = $travail.Handle
+  do {
+    $fini = $travail.WaitForExit(500)
+    $texte = "$(Get-Content $env:OPTIMUS_JOURNAL -Raw)" -replace '\x1b\[[0-9;]*m'
+    $de = 0; $a = 99; $etape = $titre
+    foreach ($une in $etapes) {
+      if ($texte -match $une[0]) { $de = $une[1]; $a = 99; $etape = "$titre : $($une[2])" } else { $a = $une[1]; break }
+    }
+    $part = [int][Math]::Max($de, [Math]::Min($a, 100 * $chrono.Elapsed.TotalSeconds / $secondes))
+    if ($fini -and $travail.ExitCode -eq 0) { $part = 100; $etape = $titre }
+    $plein = [Math]::Floor($part * 0.3)
+    $ligne = "  $('█' * $plein)$('░' * (30 - $plein)) {0,3} %  {1:m\:ss}  $etape" -f $part, $chrono.Elapsed
+    Write-Host "`r$($ligne.PadRight(78))" -NoNewline
+  } until ($fini)
+  Write-Host ''
+  if ($travail.ExitCode -ne 0) {
+    Write-Host "`n$((Get-Content $env:OPTIMUS_JOURNAL -Encoding UTF8 -Tail 40) -join "`n")"
+    throw "$echec Tout le détail : $env:OPTIMUS_JOURNAL"
+  }
+  Set-Content "$git\optimus-duree-$nom" ([int]$chrono.Elapsed.TotalSeconds)
 }
 # Le contenu du code, pas les commits : enregistrer un changement déjà compilé ne recompile pas.
 function Get-Empreinte {
@@ -76,17 +107,17 @@ try {
   $bash = Join-Path (Split-Path (Split-Path (Get-Command git).Source)) 'bin\bash.exe'
   $lock = (Get-FileHash 'pnpm-lock.yaml').Hash
   if ((Read-Repere 'optimus-installe') -ne $lock) {
-    & $bash -c '. optimus/outils.sh && installer'
-    if ($LASTEXITCODE -ne 0) { throw "L'installation des dépendances a échoué." }
+    Invoke-Etape 'installation' 'Dépendances' 'installer' 180 @() "L'installation des dépendances a échoué."
     Set-Content "$git\optimus-installe" $lock
   }
   # Une installation neuve ne télécharge pas Electron, et l'app ne s'ouvre pas sans lui.
   if (-not (Test-Path "$desktop\node_modules\electron\dist\electron.exe")) {
-    & $bash -c '. optimus/outils.sh && cd apps/desktop && pnpm run ensure:electron'
-    if ($LASTEXITCODE -ne 0) { throw "L'installation d'Electron a échoué." }
+    Invoke-Etape 'electron' 'Electron' 'cd apps/desktop && pnpm run ensure:electron' 60 @() "L'installation d'Electron a échoué."
   }
-  & $bash -c '. optimus/outils.sh && pnpm exec vp run build:desktop'
-  if ($LASTEXITCODE -ne 0) { throw 'La compilation a échoué.' }
+  # Parts mesurées sur les compilations du 2026.12.30 et du 2027.01.01.
+  Invoke-Etape 'compilation' 'Compilation' 'pnpm exec vp run build:desktop' 150 @(
+    @('', 0, 'interface'), @('apps/server\$', 75, 'serveur'), @('apps/desktop\$', 88, 'application')
+  ) 'La compilation a échoué.'
 
   Remove-Item "$secours\complet"
   Set-Content "$git\optimus-base-lancee" $base

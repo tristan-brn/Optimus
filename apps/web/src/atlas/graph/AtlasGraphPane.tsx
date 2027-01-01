@@ -93,10 +93,11 @@ import {
   useGraphView,
   usesDates,
   visitInGraphPanel,
+  useThreadEntries,
 } from "./graphStore";
 import { LinksCanvas } from "./LinksCanvas";
 import { isFolderLook } from "./looks/looks";
-import { ThreadGraph, useThreadEntries } from "./ThreadGraph";
+import { ThreadGraph } from "./ThreadGraph";
 import { useGraphTimes } from "./time";
 import { TimeRuler } from "./TimeRuler";
 

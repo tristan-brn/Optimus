@@ -1,19 +1,31 @@
 // [Optimus] O4 : bloc-notes sous le panneau de détails, avec une note générale, une par session et une par projet.
 import * as Schema from "effect/Schema";
 import { ChevronDownIcon, NotebookPenIcon, XIcon } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import {
+  ComposerPromptEditorTiptap as ComposerPromptEditor,
+  type ComposerPromptEditorHandle,
+} from "../../components/ComposerPromptEditorTiptap";
+import { EMPTY_COMPOSER_CONTEXT_RECORDS } from "../../components/composerContextPresentation";
 import { ThreadDetailsControl } from "../../components/chat/ThreadDetailsControl";
 import {
   THREAD_DETAILS_PANEL_CHEVRON_CLASS,
   THREAD_DETAILS_PANEL_ICON_CLASS,
 } from "../../components/chat/threadDetailsPanelStyles";
 import { Button } from "../../components/ui/button";
-import { Textarea } from "../../components/ui/textarea";
 import { Toggle, ToggleGroup } from "../../components/ui/toggle-group";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { cn } from "../../lib/utils";
-import { editNote, loadNote, noteKey, saveNote, useNotes, type NoteScope } from "./notes";
+import {
+  editNote,
+  loadNote,
+  noteKey,
+  saveNote,
+  useNotes,
+  type NoteRef,
+  type NoteScope,
+} from "./notes";
 
 const useNotesOpen = () => useLocalStorage("optimus:notes:open", false, Schema.Boolean);
 const NoteScopeSchema = Schema.Literals(["general", "session", "project"]);
@@ -116,17 +128,16 @@ function NotesCard({
           </Button>
         </div>
       ) : (
-        <div className="min-h-0 flex-1 overflow-y-auto text-sm">
-          <Textarea
+        <div
+          className="max-h-64 min-h-0 flex-1 overflow-y-auto px-2.5 py-1.5"
+          onBlur={() => void saveNote(ref)}
+        >
+          <NoteEditor
             key={key}
-            unstyled
-            rows={8}
-            aria-label={`Note : ${audience}`}
-            placeholder="Écris une note…"
+            note={ref}
+            label={`Note : ${audience}`}
+            text={note?.text ?? ""}
             disabled={note === undefined || note.status === "loading"}
-            value={note?.text ?? ""}
-            onChange={(event) => editNote(ref, event.currentTarget.value)}
-            onBlur={() => void saveNote(ref)}
           />
         </div>
       )}
@@ -137,5 +148,39 @@ function NotesCard({
         </span>
       </div>
     </section>
+  );
+}
+
+const ignorePaste = () => {};
+
+/** L'éditeur des messages : mêmes listes et même mise en forme. La note reste du texte, en Markdown. */
+function NoteEditor(props: {
+  readonly note: NoteRef;
+  readonly label: string;
+  readonly text: string;
+  readonly disabled: boolean;
+}) {
+  const editorRef = useRef<ComposerPromptEditorHandle>(null);
+  const [cursor, setCursor] = useState(0);
+  return (
+    <ComposerPromptEditor
+      testId="optimus-note"
+      richTextEnabled
+      ariaLabel={props.label}
+      placeholder="Écris une note…"
+      className="max-h-none min-h-40"
+      editorRef={editorRef}
+      draftKey={noteKey(props.note)}
+      value={props.text}
+      cursor={cursor}
+      contextRecords={EMPTY_COMPOSER_CONTEXT_RECORDS}
+      skills={[]}
+      disabled={props.disabled}
+      onPaste={ignorePaste}
+      onChange={(text, nextCursor, _expanded, _mention, _contexts, textChanged) => {
+        setCursor(nextCursor);
+        if (textChanged) editNote(props.note, text);
+      }}
+    />
   );
 }

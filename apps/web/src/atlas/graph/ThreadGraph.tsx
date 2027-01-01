@@ -8,14 +8,7 @@ import {
 } from "@t3tools/client-runtime/state/context-window";
 import type { GraphCompaction, GraphThreadEntry } from "@t3tools/contracts/atlas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import {
-  type CSSProperties,
-  type RefObject,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { type CSSProperties, type RefObject, useLayoutEffect, useRef, useState } from "react";
 
 import { Spinner } from "../../components/ui/spinner";
 import { cn } from "../../lib/utils";
@@ -26,28 +19,11 @@ import {
 } from "../../state/entities";
 import { ContextWheel } from "./ContextWheel";
 import { FAMILY_COLORS } from "./families";
-import { followThread, type GraphPane, useGraphView } from "./graphStore";
+import { type GraphPane, useGraphView } from "./graphStore";
 import { NothingHere } from "./LinksCanvas";
 import { type NodeActions, showNodeMenu } from "./nodeClicks";
 import { filesRead, layoutThread, type ThreadRow, weighThread } from "./thread";
 import { formatTokens } from "./tokens";
-
-/** Null : pas encore lu. Rien n'arrive pour une session d'un autre ordinateur, ou pas encore envoyée. */
-export function useThreadEntries(thread: ScopedThreadRef | null) {
-  const id = thread?.threadId ?? null;
-  const [last, setLast] = useState<{
-    readonly id: string;
-    readonly entries: ReadonlyArray<GraphThreadEntry>;
-  } | null>(null);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- suit la transcription de la session sur le disque
-  useEffect(() => {
-    if (id === null) return;
-    const stop = new AbortController();
-    void followThread(id, stop.signal, (entries) => setLast({ id, entries }));
-    return () => stop.abort();
-  }, [id]);
-  return last?.id === id ? last.entries : null;
-}
 
 /** Le compteur de T3, celui de la session : tout ce que le modèle a sous les yeux. */
 function useContextSize(thread: ScopedThreadRef) {

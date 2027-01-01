@@ -5,6 +5,7 @@ import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environ
 import { type GraphRoot, type GraphScan, type GraphThreadEntry } from "@t3tools/contracts/atlas";
 import { type EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { type ScopedThreadRef } from "@t3tools/contracts/environment";
+import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
@@ -333,6 +334,23 @@ export async function followThread(
     do await new Promise((resolve) => setTimeout(resolve, LOOK_AGAIN_MS));
     while (document.hidden && !signal.aborted);
   }
+}
+
+/** Null : pas encore lu. Rien n'arrive pour une session d'un autre ordinateur, ou pas encore envoyée. */
+export function useThreadEntries(thread: ScopedThreadRef | null) {
+  const id = thread?.threadId ?? null;
+  const [last, setLast] = useState<{
+    readonly id: string;
+    readonly entries: ReadonlyArray<GraphThreadEntry>;
+  } | null>(null);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- suit la transcription de la session sur le disque
+  useEffect(() => {
+    if (id === null) return;
+    const stop = new AbortController();
+    void followThread(id, stop.signal, (entries) => setLast({ id, entries }));
+    return () => stop.abort();
+  }, [id]);
+  return last?.id === id ? last.entries : null;
 }
 
 /** Où mène `[[target]]`, écrit dans un fichier du dossier `from` et lu depuis `root` ; chemin complet, avec `/`. */
