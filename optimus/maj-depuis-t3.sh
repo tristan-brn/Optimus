@@ -54,6 +54,9 @@ cd "$principal"
 git config core.longpaths true
 git config rerere.enabled true # retient chaque résolution de conflit
 git remote get-url upstream >/dev/null 2>&1 || git remote add upstream https://github.com/pingdotgg/t3code.git
+# Téléchargement léger, comme origin et atlas : sinon git contrôle tout l'historique de T3 pendant des heures.
+git config remote.upstream.promisor true
+git config remote.upstream.partialclonefilter blob:none
 git remote set-url --push upstream DISABLED
 git fetch -q upstream --tags
 cible=${1:-$(git tag -l 'v[0-9]*' | grep -v -- '-' | sort -V | tail -1)}
